@@ -33,6 +33,7 @@ thiserror.workspace = true
 log.workspace = true
 tokio.workspace = true
 image.workspace = true
+async-trait.workspace = true
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros"] }

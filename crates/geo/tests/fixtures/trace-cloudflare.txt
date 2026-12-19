@@ -1,0 +1,17 @@
+fl=71f1573
+h=203.0.113.1
+ip=203.0.113.1
+ts=1797667595.000
+visit_scheme=https
+uag=WhatsMyPCWorth/0.1 (+desktop price check)
+colo=FRA
+sliver=none
+http=http/1.1
+loc=DE
+tls=TLSv1.3
+sni=off
+warp=off
+gateway=off
+rbi=off
+bext=off
+kex=X25519

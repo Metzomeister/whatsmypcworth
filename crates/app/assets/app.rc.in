@@ -1,0 +1,38 @@
+#pragma code_page(65001)
+// Hand-written resource script (UTF-8). build.rs fills in the placeholders (ICON, MANIFEST, VERSION) and compiles
+// it with embed-resource; winresource is not used because it escapes the apostrophe in the
+// product name wrongly (research/gui-stack/NOTES.md, section 7).
+
+
+
+1 ICON "@ICON@"
+1 24 "@MANIFEST@"
+
+1 VERSIONINFO
+FILEVERSION @VERSION_COMMAS@
+PRODUCTVERSION @VERSION_COMMAS@
+FILEFLAGSMASK 0x3f
+FILEFLAGS 0x0
+FILEOS 0x40004
+FILETYPE 0x1
+FILESUBTYPE 0x0
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "WMPCW"
+      VALUE "FileDescription", "What's My PC Worth?"
+      VALUE "FileVersion", "@VERSION@"
+      VALUE "InternalName", "WhatsMyPCWorth"
+      VALUE "LegalCopyright", "© 2026 WMPCW, MIT licence"
+      VALUE "OriginalFilename", "WhatsMyPCWorth.exe"
+      VALUE "ProductName", "What's My PC Worth?"
+      VALUE "ProductVersion", "@VERSION@"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

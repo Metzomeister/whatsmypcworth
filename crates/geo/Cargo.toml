@@ -14,7 +14,14 @@ serde_json.workspace = true
 jiff.workspace = true
 thiserror.workspace = true
 log.workspace = true
+tokio.workspace = true
+# Raw deflate for the zipped ECB history (pure Rust, already in the dependency tree through flate2/reqwest).
+miniz_oxide = { version = "0.8", default-features = false, features = ["with-alloc"] }
+
+[target.'cfg(windows)'.dependencies]
+# Same version the app crate (eframe/winit) already uses. Only for the user's region setting.
+windows-sys = { version = "0.61", features = ["Win32_Globalization"] }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["macros"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
 tempfile.workspace = true

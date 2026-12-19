@@ -1,0 +1,38 @@
+{
+    "ip": "203.0.113.1",
+    "success": true,
+    "type": "IPv4",
+    "continent": "Europe",
+    "continent_code": "EU",
+    "country": "Germany",
+    "country_code": "DE",
+    "region": "Land Berlin",
+    "region_code": "BE",
+    "city": "Berlin",
+    "latitude": 52.5243699,
+    "longitude": 13.4105327,
+    "is_eu": true,
+    "postal": "10173",
+    "calling_code": "49",
+    "capital": "Berlin",
+    "borders": "AT,BE,CH,CZ,DK,FR,LU,NL,PL",
+    "flag": {
+        "img": "https://cdn.ipwhois.io/flags/de.svg",
+        "emoji": "🇩🇪",
+        "emoji_unicode": "U+1F1E9 U+1F1EA"
+    },
+    "connection": {
+        "asn": 14593,
+        "org": "SpaceX Services, Inc.",
+        "isp": "Space Exploration Technologies Corporation",
+        "domain": "spacex.com"
+    },
+    "timezone": {
+        "id": "Europe/Berlin",
+        "abbr": "CET",
+        "is_dst": false,
+        "offset": 3600,
+        "utc": "+01:00"
+    },
+    "readme": "https://ipwhois.io/docs"
+}

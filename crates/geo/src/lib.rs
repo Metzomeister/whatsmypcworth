@@ -1,62 +1,46 @@
 //! Where is the user (country), and what are currencies worth (today and in the past).
 //!
-//! CONTRACT: signatures are fixed (docs/ARCHITECTURE.md, "wmpcw-geo"); bodies marked
-//! `todo!()` are to be implemented.
+//! * [`detect_region`] / [`country_from_ip`] / [`system_country`]: the country prices are looked up for.
+//! * [`Fx`]: exchange rates between any two currencies, today or on a past day.
+//!
+//! Privacy: the public IP address is never stored or logged. The IP services are asked without the
+//! disk cache (their answers contain the address); only the resulting country is kept, in memory.
 
-use wmpcw_core::{Http, HttpError};
-use wmpcw_model::{Country, Currency, Date, Region};
+mod ecb;
+mod fx;
+mod ip;
+mod os;
+#[cfg(test)]
+mod test_server;
+
+use wmpcw_core::Http;
+use wmpcw_model::{Country, Region, RegionSource};
+
+pub use fx::{Fx, FxError, FxRate};
 
 /// Determines the region: public IP address first, then the Windows region setting,
 /// then a default (`US`). Never fails.
-pub async fn detect_region(_http: &Http) -> Region {
-    todo!("implemented by the wmpcw-geo implementer")
+pub async fn detect_region(http: &Http) -> Region {
+    if let Some(country) = country_from_ip(http).await {
+        return Region { country, source: RegionSource::IpGeolocation };
+    }
+    if let Some(country) = system_country() {
+        return Region { country, source: RegionSource::SystemLocale };
+    }
+    Region { country: Country::US, source: RegionSource::Default }
 }
 
 /// Country of the public IP address, asked from key-less HTTPS services (first answer wins,
 /// short time-outs). `None` when offline or all services fail. The IP address itself is
 /// never stored or logged.
-pub async fn country_from_ip(_http: &Http) -> Option<Country> {
-    todo!("implemented by the wmpcw-geo implementer")
+///
+/// A successful answer is remembered in memory for one hour (not on disk, see the crate docs).
+pub async fn country_from_ip(http: &Http) -> Option<Country> {
+    ip::country_from_ip(http).await
 }
 
-/// Country from the operating system's region settings (Windows: `GetUserDefaultGeoName`).
+/// Country from the operating system's region settings (Windows: `GetUserDefaultGeoName`,
+/// then the language tag of the user locale; elsewhere `LC_ALL` / `LC_MESSAGES` / `LANG`).
 pub fn system_country() -> Option<Country> {
-    todo!("implemented by the wmpcw-geo implementer")
-}
-
-#[derive(Debug, thiserror::Error)]
-pub enum FxError {
-    #[error("no exchange rate for {from}->{to} on {date:?}")]
-    NoRate { from: Currency, to: Currency, date: Option<Date> },
-    #[error(transparent)]
-    Http(#[from] HttpError),
-    #[error("unexpected exchange-rate data: {0}")]
-    Parse(String),
-}
-
-/// An exchange rate and the day it is from.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct FxRate {
-    /// Units of the target currency per one unit of the source currency.
-    pub rate: f64,
-    /// Day the rate was fixed (the last business day on or before the requested day).
-    pub date: Date,
-}
-
-/// Exchange rates, current and historical. Cheap to clone; keeps downloaded tables in memory.
-#[derive(Clone)]
-pub struct Fx {
-    #[allow(dead_code)]
-    http: Http,
-}
-
-impl Fx {
-    pub fn new(http: Http) -> Self {
-        Fx { http }
-    }
-
-    /// Rate `from` -> `to` on `date` (`None` = latest). Same currency -> rate 1.0 without I/O.
-    pub async fn rate(&self, _from: Currency, _to: Currency, _date: Option<Date>) -> Result<FxRate, FxError> {
-        todo!("implemented by the wmpcw-geo implementer")
-    }
+    os::system_country()
 }

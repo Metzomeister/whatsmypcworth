@@ -1,0 +1,240 @@
+
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset='UTF-8'>
+    <meta content='text/html; charset=utf-8' http-equiv='Content-Type'>
+    <meta http-equiv='X-UA-Compatible' content='IE=edge,chrome=1'><script type="text/javascript">window.NREUM||(NREUM={}),__nr_require=function(e,n,t){function r(t){if(!n[t]){var o=n[t]={exports:{}};e[t][0].call(o.exports,function(n){var o=e[t][1][n];return r(o||n)},o,o.exports)}return n[t].exports}if("function"==typeof __nr_require)return __nr_require;for(var o=0;o<t.length;o++)r(t[o]);return r}({1:[function(e,n,t){function r(){}function o(e,n,t){return function(){return i(e,[c.now()].concat(u(arguments)),n?null:this,t),n?void 0:this}}var i=e("handle"),a=e(3),u=e(4),f=e("ee").get("tracer"),c=e("loader"),s=NREUM;"undefined"==typeof window.newrelic&&(newrelic=s);var p=["setPageViewName","setCustomAttribute","setErrorHandler","finished","addToTrace","inlineHit","addRelease"],d="api-",l=d+"ixn-";a(p,function(e,n){s[n]=o(d+n,!0,"api")}),s.addPageAction=o(d+"addPageAction",!0),s.setCurrentRouteName=o(d+"routeName",!0),n.exports=newrelic,s.interaction=function(){return(new r).get()};var m=r.prototype={createTracer:function(e,n){var t={},r=this,o="function"==typeof n;return i(l+"tracer",[c.now(),e,t],r),function(){if(f.emit((o?"":"no-")+"fn-start",[c.now(),r,o],t),o)try{return n.apply(this,arguments)}catch(e){throw f.emit("fn-err",[arguments,this,e],t),e}finally{f.emit("fn-end",[c.now()],t)}}}};a("actionText,setName,setAttribute,save,ignore,onEnd,getContext,end,get".split(","),function(e,n){m[n]=o(l+n)}),newrelic.noticeError=function(e,n){"string"==typeof e&&(e=new Error(e)),i("err",[e,c.now(),!1,n])}},{}],2:[function(e,n,t){function r(e,n){if(!o)return!1;if(e!==o)return!1;if(!n)return!0;if(!i)return!1;for(var t=i.split("."),r=n.split("."),a=0;a<r.length;a++)if(r[a]!==t[a])return!1;return!0}var o=null,i=null,a=/Version\/(\S+)\s+Safari/;if(navigator.userAgent){var u=navigator.userAgent,f=u.match(a);f&&u.indexOf("Chrome")===-1&&u.indexOf("Chromium")===-1&&(o="Safari",i=f[1])}n.exports={agent:o,version:i,match:r}},{}],3:[function(e,n,t){function r(e,n){var t=[],r="",i=0;for(r in e)o.call(e,r)&&(t[i]=n(r,e[r]),i+=1);return t}var o=Object.prototype.hasOwnProperty;n.exports=r},{}],4:[function(e,n,t){function r(e,n,t){n||(n=0),"undefined"==typeof t&&(t=e?e.length:0);for(var r=-1,o=t-n||0,i=Array(o<0?0:o);++r<o;)i[r]=e[n+r];return i}n.exports=r},{}],5:[function(e,n,t){n.exports={exists:"undefined"!=typeof window.performance&&window.performance.timing&&"undefined"!=typeof window.performance.timing.navigationStart}},{}],ee:[function(e,n,t){function r(){}function o(e){function n(e){return e&&e instanceof r?e:e?f(e,u,i):i()}function t(t,r,o,i){if(!d.aborted||i){e&&e(t,r,o);for(var a=n(o),u=v(t),f=u.length,c=0;c<f;c++)u[c].apply(a,r);var p=s[y[t]];return p&&p.push([b,t,r,a]),a}}function l(e,n){h[e]=v(e).concat(n)}function m(e,n){var t=h[e];if(t)for(var r=0;r<t.length;r++)t[r]===n&&t.splice(r,1)}function v(e){return h[e]||[]}function g(e){return p[e]=p[e]||o(t)}function w(e,n){c(e,function(e,t){n=n||"feature",y[t]=n,n in s||(s[n]=[])})}var h={},y={},b={on:l,addEventListener:l,removeEventListener:m,emit:t,get:g,listeners:v,context:n,buffer:w,abort:a,aborted:!1};return b}function i(){return new r}function a(){(s.api||s.feature)&&(d.aborted=!0,s=d.backlog={})}var u="nr@context",f=e("gos"),c=e(3),s={},p={},d=n.exports=o();d.backlog=s},{}],gos:[function(e,n,t){function r(e,n,t){if(o.call(e,n))return e[n];var r=t();if(Object.defineProperty&&Object.keys)try{return Object.defineProperty(e,n,{value:r,writable:!0,enumerable:!1}),r}catch(i){}return e[n]=r,r}var o=Object.prototype.hasOwnProperty;n.exports=r},{}],handle:[function(e,n,t){function r(e,n,t,r){o.buffer([e],r),o.emit(e,n,t)}var o=e("ee").get("handle");n.exports=r,r.ee=o},{}],id:[function(e,n,t){function r(e){var n=typeof e;return!e||"object"!==n&&"function"!==n?-1:e===window?0:a(e,i,function(){return o++})}var o=1,i="nr@id",a=e("gos");n.exports=r},{}],loader:[function(e,n,t){function r(){if(!E++){var e=x.info=NREUM.info,n=l.getElementsByTagName("script")[0];if(setTimeout(s.abort,3e4),!(e&&e.licenseKey&&e.applicationID&&n))return s.abort();c(y,function(n,t){e[n]||(e[n]=t)}),f("mark",["onload",a()+x.offset],null,"api");var t=l.createElement("script");t.src="https://"+e.agent,n.parentNode.insertBefore(t,n)}}function o(){"complete"===l.readyState&&i()}function i(){f("mark",["domContent",a()+x.offset],null,"api")}function a(){return O.exists&&performance.now?Math.round(performance.now()):(u=Math.max((new Date).getTime(),u))-x.offset}var u=(new Date).getTime(),f=e("handle"),c=e(3),s=e("ee"),p=e(2),d=window,l=d.document,m="addEventListener",v="attachEvent",g=d.XMLHttpRequest,w=g&&g.prototype;NREUM.o={ST:setTimeout,SI:d.setImmediate,CT:clearTimeout,XHR:g,REQ:d.Request,EV:d.Event,PR:d.Promise,MO:d.MutationObserver};var h=""+location,y={beacon:"bam.nr-data.net",errorBeacon:"bam.nr-data.net",agent:"js-agent.newrelic.com/nr-1118.min.js"},b=g&&w&&w[m]&&!/CriOS/.test(navigator.userAgent),x=n.exports={offset:u,now:a,origin:h,features:{},xhrWrappable:b,userAgent:p};e(1),l[m]?(l[m]("DOMContentLoaded",i,!1),d[m]("load",r,!1)):(l[v]("onreadystatechange",o),d[v]("onload",r)),f("mark",["firstbyte",u],null,"api");var E=0,O=e(5)},{}]},{},["loader"]);</script><script type="text/javascript">window.NREUM||(NREUM={});NREUM.info={"beacon":"bam.nr-data.net","queueTime":0,"licenseKey":"e2df38885d","agent":"","transactionName":"Y1NWYkRSXUBRAkIMWVoZckNYUEdaXw8ZFUZrVVtEUx1DQV8FQwZCGkBdU0FACUNCDlIQVUBpQl9TRA==","applicationID":"285320","errorBeacon":"bam.nr-data.net","applicationTime":102}</script>
+
+    <title>Corsair - Vengeance LPX 16 GB (2 x 8 GB) DDR4-3200 Memory (CMK16GX4M2B3200C16) - PCPartPicker</title>
+
+    <meta name='description' content=''>
+    <meta name='viewport' content='width=1280'>
+
+    <link rel="apple-touch-icon-precomposed" sizes="57x57" href="/apple-touch-icon-57x57.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="72x72" href="/apple-touch-icon-72x72.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="114x114" href="/apple-touch-icon-114x114.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="120x120" href="/apple-touch-icon-120x120.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="144x144" href="/apple-touch-icon-144x144.png" />
+    <link rel="apple-touch-icon-precomposed" sizes="152x152" href="/apple-touch-icon-152x152.png" />
+    <link rel="icon" type="image/png" href="/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16" />
+    <meta name="application-name" content="PCPartPicker"/>
+    <meta name="msapplication-TileColor" content="#FFFFFF" />
+    <meta name="msapplication-TileImage" content="/mstile-144x144.png" />
+    <!-- TradeDoubler site verification 3034188 -->
+
+    <link href='//fonts.googleapis.com/css?family=Source+Sans+Pro:400,700,400italic,700italic' rel='stylesheet' type='text/css' />
+    <link href='//fonts.googleapis.com/css?family=Merriweather:400,700,400italic,700italic' rel='stylesheet' type='text/css' />
+
+    
+    <link rel="stylesheet" type="text/css" href="//cdn.pcpartpicker.com/static/forever/hash/site-fa77dd6da8a918afe8f67485c403d3ff.css" />
+    <script type="text/javascript" src="//cdn.pcpartpicker.com/static/forever/hash/site-6f10f2990e620046ffb8f0f403b0733b.js"></script>
+    
+    
+
+    <!--
+
+    This space intentionally left blank.
+
+     -->
+
+    
+
+<link rel="stylesheet" type="text/css" href="//cdn.pcpartpicker.com/static/forever/hash/gallery-764c4ebe1115c7cf909dfb40680589d9.css" />
+<script type="text/javascript" src="//cdn.pcpartpicker.com/static/forever/hash/gallery-545495f72e98cc0f2e13a26abc118f9e.js"></script>
+
+
+
+    <script>
+      var global_country_sign = '$';
+      $(document).ready(function(){
+        init_consent('.pcpartpicker.com', false, false);
+        init_country_selector('us');
+        init_live_search(undefined, undefined, true);
+        init_confirm_dialog();
+        init_common_buttons();
+        make_drop_nav('.nav-parts', '.browse-parts-tray');
+        make_drop_nav('.search-parts', '.search-tray', function() {
+          $('#search_q').focus();
+        });
+        
+      });
+      
+    $(document).ready(function(){
+        
+        init_carousel('.build-carousel', 7);
+        
+        $('#history_days').change(function() {
+            window.location.search = '?history_days=' + $('#history_days').val();
+        })
+
+
+        $('#part_add_partlist').click(function() { pp_partlist_add('p6RFf7', parseInt($('#part_add_partlist_quantity').val())); return false; });
+        var phistmulti = [{"data":[[1541095962000,16999],[1541214236000,15999],[1543892538000,14999],[1545274886000,13999],[1546938305000,13499],[1548720304000,13499],[1548720304000,null],[1548929106000,14499],[1548932704000,13499],[1549019102000,12999],[1551463962000,12999]],"label":"Corsair"},{"data":[[1541095962000,13499],[1541317774000,15999],[1541407773000,14999],[1541559902000,14499],[1541927074000,13499],[1542530075000,14499],[1542962074000,12999],[1543134838000,13499],[1543258368000,13499],[1543258368000,null],[1543261224000,13499],[1543311168000,12999],[1543912403000,14499],[1543944768000,14099],[1543969968000,13999],[1544481168000,12999],[1544816038000,12998],[1544949203000,13999],[1545078733000,13699],[1545165203000,13499],[1545554003000,12999],[1546158769000,13499],[1546479168000,13799],[1546762703000,12999],[1547366604000,13799],[1547501639000,13299],[1547793168000,13165],[1547836370000,13199],[1548095499000,12499],[1548120699000,13499],[1548196264000,13299],[1548203499000,12499],[1548405239000,12299],[1549009234000,13199],[1549041633000,12899],[1549182033000,12499],[1549787698000,12899],[1549910961000,12599],[1550045964000,11999],[1550219698000,12599],[1550392463000,11999],[1550999963000,12599],[1551125062000,12499],[1551463962000,12499]],"label":"Newegg"},{"data":[[1541095962000,13499],[1541408575000,15999],[1541495272000,14999],[1541668017000,14499],[1541754812000,24800],[1541840685000,14499],[1542014142000,13499],[1542776889000,14499],[1543050236000,12999],[1543223429000,13499],[1543310213000,13499],[1543310213000,null],[1543482267000,12999],[1544000813000,14099],[1544087765000,13999],[1544620492000,12999],[1544878937000,12998],[1545052012000,13999],[1545224991000,13499],[1545830556000,12999],[1546261332000,13499],[1546606237000,13799],[1546866265000,12999],[1547859587000,13299],[1547902616000,13165],[1547989463000,13199],[1548161889000,12499],[1548507757000,12299],[1549198920000,12899],[1549371872000,12499],[1549975757000,12599],[1550234790000,11999],[1550408008000,12599],[1550494130000,12599],[1550494130000,null],[1550538429000,11999],[1551185848000,12599],[1551272181000,12499],[1551463962000,12499]],"label":"Newegg Business"},{"data":[[1541095962000,15989],[1541454562000,14989],[1541641754000,14489],[1541947745000,14217],[1542077339000,13489],[1542242932000,12989],[1542530926000,12989],[1542530926000,null],[1543369691000,15989],[1543438087000,14217],[1543474085000,15989],[1543535284000,13489],[1543614480000,12989],[1543884471000,14217],[1543952869000,14019],[1544042865000,13989],[1544132862000,14217],[1544161663000,14217],[1544161663000,null],[1546566636000,13572],[1546635035000,13489],[1546699839000,13489],[1546699839000,null],[1549950635000,12489],[1550004636000,12589],[1550033441000,12589],[1550033441000,null],[1551463962000,null]],"label":"OutletPC"},{"data":[[1541095962000,null],[1541104713000,15103],[1541125347000,15103],[1541125347000,null],[1541133596000,15103],[1541378394000,14999],[1541586385000,14999],[1541586385000,null],[1541637516000,14499],[1541658239000,14499],[1541658239000,null],[1541666311000,14499],[1541730178000,14499],[1541730178000,null],[1541738272000,14227],[1541759095000,14227],[1541759095000,null],[1541767094000,14227],[1541802211000,14227],[1541802211000,null],[1541810300000,14227],[1541830983000,14227],[1541830983000,null],[1541853488000,14227],[1541903019000,14227],[1541903019000,null],[1541911067000,14227],[1541975397000,14227],[1541975397000,null],[1541997497000,14227],[1542061784000,14227],[1542061784000,null],[1542083881000,14227],[1542176375000,14227],[1542176375000,null],[1542184764000,14227],[1542205651000,14227],[1542205651000,null],[1542357439000,14227],[1542378712000,14227],[1542378712000,null],[1542631070000,14227],[1542652234000,14227],[1542652234000,null],[1542803843000,14499],[1542839382000,14499],[1542839382000,null],[1542875827000,14499],[1542904639000,14227],[1542925731000,14227],[1542925731000,null],[1542947834000,14227],[1543285462000,14227],[1543285462000,null],[1543379809000,14227],[1543443767000,14227],[1543443767000,null],[1543466208000,14227],[1543515932000,14227],[1543515932000,null],[1543538252000,14227],[1543700391000,14227],[1543700391000,null],[1543797403000,14227],[1543887265000,14227],[1543887265000,null],[1543927010000,14227],[1544171777000,13999],[1544502985000,13582],[1544621748000,13582],[1544621748000,null],[1544632592000,13582],[1544665019000,13582],[1544665019000,null],[1544675779000,13582],[1544736960000,13582],[1544736960000,null],[1544791043000,13582],[1544809016000,13582],[1544809016000,null],[1544891871000,13582],[1544924309000,13582],[1544924309000,null],[1544992590000,13582],[1545010779000,13582],[1545010779000,null],[1545079069000,13582],[1545097164000,13582],[1545097164000,null],[1545107755000,13582],[1545169094000,13582],[1545169094000,null],[1545179795000,13582],[1545212234000,13582],[1545212234000,null],[1545223016000,13582],[1545241203000,13582],[1545241203000,null],[1545251752000,13582],[1545269810000,13582],[1545269810000,null],[1545280563000,13582],[1545298781000,13582],[1545298781000,null],[1545309449000,13582],[1545327498000,13582],[1545327498000,null],[1545352897000,13582],[1545439042000,13582],[1545439042000,null],[1545467999000,13582],[1545502551000,13582],[1545502551000,null],[1545510961000,13582],[1545529069000,13582],[1545529069000,null],[1545568634000,13582],[1545629861000,13582],[1545629861000,null],[1545640546000,13582],[1545662166000,13582],[1545662166000,null],[1545669394000,13582],[1545719346000,13582],[1545719346000,null],[1545741358000,13582],[1545762595000,13582],[1545762595000,null],[1545770258000,13582],[1545791347000,13582],[1545791347000,null],[1545798956000,13582],[1545834855000,13582],[1545834855000,null],[1545842209000,13582],[1545980275000,13582],[1545980275000,null],[1545986136000,13582],[1546007358000,13582],[1546007358000,null],[1546029382000,13582],[1546065167000,13582],[1546065167000,null],[1546101356000,13582],[1546194737000,13582],[1546194737000,null],[1546202149000,13582],[1546223524000,13582],[1546223524000,null],[1546274150000,13582],[1546295503000,13582],[1546295503000,null],[1546317857000,13582],[1546353864000,13582],[1546353864000,null],[1546375401000,13582],[1546396754000,13582],[1546396754000,null],[1546475740000,13582],[1546568239000,13582],[1546568239000,null],[1546576803000,13582],[1546654888000,13582],[1546654888000,null],[1546663174000,13582],[1546713738000,13582],[1546713738000,null],[1546735193000,13582],[1546784451000,13582],[1546784451000,null],[1546792808000,13582],[1546813377000,13582],[1546813377000,null],[1546821581000,13467],[1546856248000,13467],[1546856248000,null],[1546864800000,13467],[1546914088000,13467],[1546914088000,null],[1546936790000,13351],[1546957195000,13351],[1546957195000,null],[1546980002000,13351],[1547000405000,13351],[1547000405000,null],[1547080800000,13351],[1547230768000,13351],[1547230768000,null],[1547239273000,13351],[1547259809000,13351],[1547259809000,null],[1547282358000,13351],[1547360384000,13351],[1547360384000,null],[1547368756000,13351],[1547418209000,13351],[1547418209000,null],[1547426390000,13351],[1547475806000,13351],[1547475806000,null],[1547483992000,13351],[1547504642000,13351],[1547504642000,null],[1547512766000,13351],[1547533331000,13351],[1547533331000,null],[1547556010000,13351],[1547605321000,13351],[1547605321000,null],[1547671182000,13351],[1547735041000,13351],[1547735041000,null],[1547743196000,13351],[1547763774000,13351],[1547763774000,null],[1547800853000,13351],[1547850266000,13351],[1547850266000,null],[1547858379000,13351],[1547878971000,13351],[1547878971000,null],[1547901560000,13351],[1547922382000,13351],[1547922382000,null],[1547930381000,13351],[1547950970000,13351],[1547950970000,null],[1547959227000,13351],[1547994672000,13351],[1547994672000,null],[1548045690000,13351],[1548066952000,13351],[1548066952000,null],[1548088980000,13351],[1548110165000,13351],[1548110165000,null],[1548146471000,13351],[1548210316000,13351],[1548210316000,null],[1548218410000,13351],[1548238897000,13351],[1548238897000,null],[1548290399000,13351],[1548325615000,13351],[1548325615000,null],[1548347992000,13351],[1549168983000,12899],[1549212352000,12809],[1549943106000,12809],[1549943106000,null],[1550032812000,12809],[1550270150000,12809],[1550270150000,null],[1550277615000,12809],[1550414582000,12809],[1550414582000,null],[1551098406000,12809],[1551148433000,12809],[1551148433000,null],[1551228020000,12499],[1551317922000,12499],[1551317922000,null],[1551463962000,null]],"label":"Walmart"},{"data":[[1541095962000,null],[1548681789000,15959],[1548854611000,15959],[1548854611000,null],[1550496190000,14895],[1550668989000,14400],[1551463962000,14400]],"label":"B&H"}];
+        var phist_plots = [];
+        for (var i in phistmulti) {
+            phist_plots.push({
+<!-- [fixture trimmed] -->
+    var carousel_images = [
+     
+     {src:"//cdn.pcpartpicker.com/static/forever/images/product/835ab3efad1be13bbe53beef3e3c6f96.1600.jpg",thumb:"//cdn.pcpartpicker.com/static/forever/images/product/835ab3efad1be13bbe53beef3e3c6f96.256p.jpg"},
+     
+     {src:"//cdn.pcpartpicker.com/static/forever/images/product/fee3ba4d684ea643cc72a1c38f0dbc2f.1600.jpg",thumb:"//cdn.pcpartpicker.com/static/forever/images/product/fee3ba4d684ea643cc72a1c38f0dbc2f.256p.jpg"},
+     
+     {src:"//cdn.pcpartpicker.com/static/forever/images/product/0d7ccc6bb32c1a857bdfc56d9eb74081.1600.jpg",thumb:"//cdn.pcpartpicker.com/static/forever/images/product/0d7ccc6bb32c1a857bdfc56d9eb74081.256p.jpg"},
+     
+     {src:"http://ecx.images-amazon.com/images/I/51mLLywqrYL.jpg",thumb:"http://ecx.images-amazon.com/images/I/51mLLywqrYL.jpg"}
+     
+   ];
+
+    </script>
+<!-- [fixture trimmed] -->
+                <option value="us" selected="selected">United States</option>
+<!-- [fixture trimmed] -->
+            <div class="title">
+              <meta itemprop="brand" content="Corsair" />
+              <meta itemprop="mpn" content="CMK16GX4M2B3200C16" />
+              <meta itemprop="name" content="Corsair - Vengeance LPX 16 GB (2 x 8 GB) DDR4-3200 Memory" />
+              <meta itemprop="image" content="https://cdn.pcpartpicker.com/static/forever/images/product/835ab3efad1be13bbe53beef3e3c6f96.256p.jpg" />
+              <h4 class="kind">Memory</h4>
+<!-- [fixture trimmed] -->
+                    
+                      <h4>Part #</h4>
+                        
+                          CMK16GX4M2B3200C16
+                        
+                    
+                      <h4>Color</h4>
+                        
+                          Black / Yellow
+                        
+                    
+                      <h4>Type</h4>
+                        
+                          288-pin DIMM
+<!-- [fixture trimmed] -->
+                <div class="prices block" itemprop="offers" itemscope itemtype="http://schema.org/AggregateOffer">
+                  
+                  <meta itemprop='priceCurrency' content='USD' />
+                  <meta itemprop='lowPrice' content='124.99' />
+                  <meta itemprop='highPrice' content='144.00' />
+                  <meta itemprop='offerCount' content='5' />
+                  
+                  <h2>Prices</h2>
+                  
+                  <table class="wide-table">
+                    <thead>
+                      <th class="th-merchant">Merchant</th>
+                      <th class="th-base">Base</th>
+                      <th class="th-promo">Promo</th>
+                      <th class="th-shipping">Shipping</th>
+                      <th class="th-tax">Tax</th>
+                      <th class="th-stock">Availability</th>
+                      <th class="th-total">Total</th>
+                    </thead>
+                    <tbody>
+                      
+                      
+                      <tr class="amazon has-promo">
+                        <td class="merchant"><a href="/mr/amazon/p6RFf7" target="_blank"><img src="//cdn.pcpartpicker.com/static/img/vendor-logos/logo_merchant_amazon.png" alt="Amazon"></a></td>
+                        <td class="base"><a href="/mr/amazon/p6RFf7" target="_blank">$124.99</a></td>
+                        <td class="promo"></td>
+                        <td class="shipping">
+                          
+                            
+                              <a href="https://amazon.com/tryprimefree?tag=pcpp-prime-20"><img src="/static/forever/img/amazon-prime.png" alt="Free two-day shipping with Amazon Prime" /></a>
+                            
+                          
+                        </td>
+                        <td class="tax"></td>
+                        <td class="stock in-stock">In stock</td>
+                        <td class="total"><a href="/mr/amazon/p6RFf7" target="_blank">$124.99</a></td>
+                      </tr>
+                      
+                      <tr class="note">
+                        <td colspan="7">
+                        ( <a href="https://www.amazon.com/gp/offer-listing/B0143UM4TC?SubscriptionId=AKIAJGZZEZH27SCMC24Q&amp;tag=pcpapi-20&amp;linkCode=xm2&amp;camp=2025&amp;creative=386001&amp;creativeASIN=B0143UM4TC">24 new from $124.99</a>.  Last updated 3 hours ago. )
+                        </td>
+                      </tr>
+                      
+                      
+                      
+                      
+                      
+                      <tr class="newegg ">
+                        <td class="merchant"><a href="/mr/newegg/p6RFf7" target="_blank"><img src="//cdn.pcpartpicker.com/static/img/vendor-logos/logo_merchant_newegg.png" alt="Newegg"></a></td>
+                        <td class="base"><a href="/mr/newegg/p6RFf7" target="_blank">$124.99</a></td>
+                        <td class="promo"></td>
+                        <td class="shipping">
+                          
+                            
+                              +FREE s/h
+                            
+                          
+                        </td>
+                        <td class="tax"></td>
+                        <td class="stock in-stock">In stock</td>
+                        <td class="total"><a href="/mr/newegg/p6RFf7" target="_blank">$124.99</a></td>
+                      </tr>
+                      
+                      
+                      
+                      
+                      
+                      <tr class="neweggbusiness ">
+                        <td class="merchant"><a href="/mr/neweggbusiness/p6RFf7" target="_blank"><img src="//cdn.pcpartpicker.com/static/img/vendor-logos/logo_merchant_neweggbusiness.png" alt="Newegg Business"></a></td>
+                        <td class="base"><a href="/mr/neweggbusiness/p6RFf7" target="_blank">$124.99</a></td>
+                        <td class="promo"></td>
+                        <td class="shipping">
+                          
+                            
+                              +FREE s/h
+                            
+                          
+                        </td>
+                        <td class="tax"></td>
+                        <td class="stock "></td>
+                        <td class="total"><a href="/mr/neweggbusiness/p6RFf7" target="_blank">$124.99</a></td>
+                      </tr>
+                      
+                      
+                      
+                      
+                      
+                      <tr class="corsair ">
+                        <td class="merchant"><a href="/mr/corsair/p6RFf7" target="_blank"><img src="//cdn.pcpartpicker.com/static/img/vendor-logos/logo_merchant_corsair.png" alt="Corsair"></a></td>
+                        <td class="base"><a href="/mr/corsair/p6RFf7" target="_blank">$129.99</a></td>
+                        <td class="promo"></td>
+                        <td class="shipping">
+                          
+                        </td>
+                        <td class="tax"></td>
+                        <td class="stock in-stock">In stock</td>
+                        <td class="total"><a href="/mr/corsair/p6RFf7" target="_blank">$129.99<span>+</span></a></td>
+                      </tr>
+                      
+                      
+                      
+                      
+                      
+                      <tr class="bhphotovideo ">
+                        <td class="merchant"><a href="/mr/bhphotovideo/p6RFf7" target="_blank"><img src="//cdn.pcpartpicker.com/static/img/vendor-logos/logo_merchant_bhphotovideo.png" alt="B&amp;H"></a></td>
+                        <td class="base"><a href="/mr/bhphotovideo/p6RFf7" target="_blank">$144.00</a></td>
+                        <td class="promo"></td>
+                        <td class="shipping">
+                          
+                            
+                              +FREE s/h
+                            
+                          
+                        </td>
+                        <td class="tax"></td>
+                        <td class="stock in-stock">In stock</td>
+                        <td class="total"><a href="/mr/bhphotovideo/p6RFf7" target="_blank">$144.00</a></td>
+                      </tr>
+                      
+                      
+                      
+                      
+                  </table>

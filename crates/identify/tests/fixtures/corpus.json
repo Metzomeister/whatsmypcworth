@@ -1,0 +1,2169 @@
+{
+ "schema": "id, kind (cpu|gpu|board|ram|storage), source, raw (WMI field names), expected (only listed keys are asserted; skip=true -> must not be priced at all (virtual/integrated/external); unpriceable=true -> shown but no price (OEM/laptop/no data); queries = ordered list, first is tried first)",
+ "generated": "2026-12-19",
+ "entries": [
+  {
+   "id": "cpu01",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen 5 5600X 6-Core Processor            ",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 5 5600X",
+    "queries": [
+     "AMD Ryzen 5 5600X",
+     "Ryzen 5 5600X"
+    ]
+   }
+  },
+  {
+   "id": "cpu02",
+   "kind": "cpu",
+   "source": "task statement",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i7-10700K CPU @ 3.80GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i7-10700K",
+    "queries": [
+     "Intel Core i7-10700K",
+     "Core i7-10700K"
+    ]
+   }
+  },
+  {
+   "id": "cpu03",
+   "kind": "cpu",
+   "source": "task statement",
+   "raw": {
+    "Name": "12th Gen Intel(R) Core(TM) i5-12400F",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i5-12400F",
+    "queries": [
+     "Intel Core i5-12400F",
+     "Core i5-12400F"
+    ]
+   }
+  },
+  {
+   "id": "cpu04",
+   "kind": "cpu",
+   "source": "task statement",
+   "raw": {
+    "Name": "Intel(R) Core(TM) Ultra 7 265K",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core Ultra 7 265K",
+    "queries": [
+     "Intel Core Ultra 7 265K",
+     "Core Ultra 7 265K"
+    ]
+   }
+  },
+  {
+   "id": "cpu05",
+   "kind": "cpu",
+   "source": "WMI on the dev PC (research/hardware-detect/samples/cim_*.json)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i5-14600K",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i5-14600K",
+    "queries": [
+     "Intel Core i5-14600K",
+     "Core i5-14600K"
+    ]
+   }
+  },
+  {
+   "id": "cpu06",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen Threadripper 3970X 32-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen Threadripper 3970X",
+    "queries": [
+     "AMD Ryzen Threadripper 3970X",
+     "Ryzen Threadripper 3970X"
+    ]
+   }
+  },
+  {
+   "id": "cpu07",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen Threadripper PRO 3995WX 64-Cores",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen Threadripper PRO 3995WX",
+    "queries": [
+     "AMD Ryzen Threadripper PRO 3995WX",
+     "Ryzen Threadripper PRO 3995WX"
+    ]
+   }
+  },
+  {
+   "id": "cpu08",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen 7 5700G with Radeon Graphics",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 7 5700G",
+    "queries": [
+     "AMD Ryzen 7 5700G",
+     "Ryzen 7 5700G"
+    ]
+   }
+  },
+  {
+   "id": "cpu09",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen 5 PRO 4650G with Radeon Graphics",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 5 PRO 4650G",
+    "queries": [
+     "AMD Ryzen 5 PRO 4650G",
+     "Ryzen 5 PRO 4650G"
+    ]
+   }
+  },
+  {
+   "id": "cpu10",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Ryzen 7 7800X3D 8-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 7 7800X3D",
+    "queries": [
+     "AMD Ryzen 7 7800X3D",
+     "Ryzen 7 7800X3D"
+    ]
+   }
+  },
+  {
+   "id": "cpu11",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Ryzen 9 9950X3D 16-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 9 9950X3D",
+    "queries": [
+     "AMD Ryzen 9 9950X3D",
+     "Ryzen 9 9950X3D"
+    ]
+   }
+  },
+  {
+   "id": "cpu12",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Xeon E5-2680 v4",
+    "queries": [
+     "Intel Xeon E5-2680 v4",
+     "Xeon E5-2680 v4"
+    ]
+   }
+  },
+  {
+   "id": "cpu13",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Xeon(R) W-2295 CPU @ 3.00GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Xeon W-2295",
+    "queries": [
+     "Intel Xeon W-2295",
+     "Xeon W-2295"
+    ]
+   }
+  },
+  {
+   "id": "cpu14",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Xeon(R) Gold 6248R CPU @ 3.00GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Xeon Gold 6248R",
+    "queries": [
+     "Intel Xeon Gold 6248R",
+     "Xeon Gold 6248R"
+    ]
+   }
+  },
+  {
+   "id": "cpu15",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i7-8700 CPU @ 3.20GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i7-8700",
+    "queries": [
+     "Intel Core i7-8700",
+     "Core i7-8700"
+    ]
+   }
+  },
+  {
+   "id": "cpu16",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i9-9900K CPU @ 3.60GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i9-9900K",
+    "queries": [
+     "Intel Core i9-9900K",
+     "Core i9-9900K"
+    ]
+   }
+  },
+  {
+   "id": "cpu17",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM)2 Quad CPU    Q6600  @ 2.40GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core 2 Quad Q6600",
+    "queries": [
+     "Intel Core 2 Quad Q6600",
+     "Core 2 Quad Q6600"
+    ]
+   }
+  },
+  {
+   "id": "cpu18",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Pentium(R) Gold G6400 CPU @ 4.00GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Pentium G6400",
+    "queries": [
+     "Intel Pentium G6400",
+     "Pentium G6400"
+    ]
+   }
+  },
+  {
+   "id": "cpu19",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Celeron(R) CPU G3900 @ 2.80GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Celeron G3900",
+    "queries": [
+     "Intel Celeron G3900",
+     "Celeron G3900"
+    ]
+   }
+  },
+  {
+   "id": "cpu20",
+   "kind": "cpu",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Name": "11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i5-1135G7",
+    "unpriceable": true,
+    "notes": "laptop BGA CPU"
+   }
+  },
+  {
+   "id": "cpu21",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen 7 5800H with Radeon Graphics",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 7 5800H",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "cpu22",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) Ultra 7 155H",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core Ultra 7 155H",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "cpu23",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "cpu24",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "13th Gen Intel(R) Core(TM) i9-13900HX",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i9-13900HX",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "cpu25",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD FX(tm)-8350 Eight-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "FX-8350",
+    "queries": [
+     "AMD FX-8350",
+     "FX-8350"
+    ]
+   }
+  },
+  {
+   "id": "cpu26",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Ryzen 5 3600 6-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 5 3600",
+    "queries": [
+     "AMD Ryzen 5 3600",
+     "Ryzen 5 3600"
+    ]
+   }
+  },
+  {
+   "id": "cpu27",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i3-10105F CPU @ 3.70GHz",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i3-10105F",
+    "queries": [
+     "Intel Core i3-10105F",
+     "Core i3-10105F"
+    ]
+   }
+  },
+  {
+   "id": "cpu28",
+   "kind": "cpu",
+   "source": "linuxhw/LsCPU repo (raw lscpu 'Model name', same CPUID brand string as Win32_Processor.Name)",
+   "raw": {
+    "Name": "AMD Athlon 3000G with Radeon Vega Graphics",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Athlon 3000G",
+    "queries": [
+     "AMD Athlon 3000G",
+     "Athlon 3000G"
+    ]
+   }
+  },
+  {
+   "id": "cpu29",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Ryzen 5 7600X 6-Core Processor",
+    "Manufacturer": "AuthenticAMD"
+   },
+   "expected": {
+    "vendor": "AMD",
+    "model": "Ryzen 5 7600X",
+    "queries": [
+     "AMD Ryzen 5 7600X",
+     "Ryzen 5 7600X"
+    ]
+   }
+  },
+  {
+   "id": "cpu30",
+   "kind": "cpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Core(TM) i7-14700KF",
+    "Manufacturer": "GenuineIntel"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "Core i7-14700KF",
+    "queries": [
+     "Intel Core i7-14700KF",
+     "Core i7-14700KF"
+    ]
+   }
+  },
+  {
+   "id": "gpu01",
+   "kind": "gpu",
+   "source": "pci.ids 2026.12.19 + NVIDIA/AMD/Intel driver INF naming",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 3070",
+    "AdapterCompatibility": "NVIDIA",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2484&SUBSYS_38901462&REV_A1\\4&2A4BD4C6&0&0019"
+   },
+   "expected": {
+    "chip": "GeForce RTX 3070",
+    "queries": [
+     "MSI GeForce RTX 3070",
+     "GeForce RTX 3070"
+    ],
+    "notes": "SUBSYS vendor 1462 = MSI"
+   }
+  },
+  {
+   "id": "gpu02",
+   "kind": "gpu",
+   "source": "pci.ids 2026.12.19 + NVIDIA/AMD/Intel driver INF naming",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 3070 Ti",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2482&SUBSYS_161110DE&REV_A1"
+   },
+   "expected": {
+    "chip": "GeForce RTX 3070 Ti",
+    "queries": [
+     "GeForce RTX 3070 Ti"
+    ],
+    "notes": "SUBSYS vendor 10DE = NVIDIA Founders Edition"
+   }
+  },
+  {
+   "id": "gpu03",
+   "kind": "gpu",
+   "source": "pci.ids 2026.12.19 + NVIDIA/AMD/Intel driver INF naming",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 4070 SUPER",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2783&SUBSYS_88EA1043&REV_A1"
+   },
+   "expected": {
+    "chip": "GeForce RTX 4070 SUPER",
+    "queries": [
+     "ASUS GeForce RTX 4070 SUPER",
+     "GeForce RTX 4070 SUPER"
+    ]
+   }
+  },
+  {
+   "id": "gpu04",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 4060 Ti",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2805&SUBSYS_00000000&REV_A1",
+    "VRAMBytes": 17179869184
+   },
+   "expected": {
+    "chip": "GeForce RTX 4060 Ti",
+    "queries": [
+     "GeForce RTX 4060 Ti"
+    ],
+    "vramGB": 16,
+    "notes": "8GB and 16GB variants share the name; VRAM from registry qwMemorySize"
+   }
+  },
+  {
+   "id": "gpu05",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 3060",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2504&SUBSYS_397D1462&REV_A1",
+    "VRAMBytes": 12884901888
+   },
+   "expected": {
+    "chip": "GeForce RTX 3060",
+    "queries": [
+     "MSI GeForce RTX 3060",
+     "GeForce RTX 3060"
+    ],
+    "vramGB": 12
+   }
+  },
+  {
+   "id": "gpu06",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce GTX 1660 SUPER",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_21C4&SUBSYS_00000000&REV_A1"
+   },
+   "expected": {
+    "chip": "GeForce GTX 1660 SUPER",
+    "queries": [
+     "GeForce GTX 1660 SUPER"
+    ]
+   }
+  },
+  {
+   "id": "gpu07",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce GTX 1050 Ti"
+   },
+   "expected": {
+    "chip": "GeForce GTX 1050 Ti",
+    "queries": [
+     "GeForce GTX 1050 Ti"
+    ]
+   }
+  },
+  {
+   "id": "gpu08",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 5090"
+   },
+   "expected": {
+    "chip": "GeForce RTX 5090",
+    "queries": [
+     "GeForce RTX 5090"
+    ]
+   }
+  },
+  {
+   "id": "gpu09",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_249D&SUBSYS_13E21043&REV_A1"
+   },
+   "expected": {
+    "chip": "GeForce RTX 3070",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "gpu10",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce MX450"
+   },
+   "expected": {
+    "chip": "GeForce MX 450",
+    "unpriceable": true,
+    "notes": "MX = notebook-only chips"
+   }
+  },
+  {
+   "id": "gpu11",
+   "kind": "gpu",
+   "source": "WMI on the dev PC (research/hardware-detect/samples/cim_*.json)",
+   "raw": {
+    "Name": "AMD Radeon RX 9070 XT",
+    "AdapterCompatibility": "Advanced Micro Devices, Inc.",
+    "PNPDeviceID": "PCI\\VEN_1002&DEV_7550&SUBSYS_00000000&REV_C0"
+   },
+   "expected": {
+    "chip": "Radeon RX 9070 XT",
+    "queries": [
+     "Radeon RX 9070 XT"
+    ]
+   }
+  },
+  {
+   "id": "gpu12",
+   "kind": "gpu",
+   "source": "pci.ids 2026.12.19 + NVIDIA/AMD/Intel driver INF naming",
+   "raw": {
+    "Name": "AMD Radeon RX 6800 XT",
+    "PNPDeviceID": "PCI\\VEN_1002&DEV_73BF&SUBSYS_438E1DA2&REV_C1"
+   },
+   "expected": {
+    "chip": "Radeon RX 6800 XT",
+    "queries": [
+     "Sapphire Radeon RX 6800 XT",
+     "Radeon RX 6800 XT"
+    ],
+    "notes": "pci.ids: 1da2 438e = NITRO+ Radeon RX 6800 XT"
+   }
+  },
+  {
+   "id": "gpu13",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon RX 7900 XTX"
+   },
+   "expected": {
+    "chip": "Radeon RX 7900 XTX",
+    "queries": [
+     "Radeon RX 7900 XTX"
+    ]
+   }
+  },
+  {
+   "id": "gpu14",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon RX 7900 GRE"
+   },
+   "expected": {
+    "chip": "Radeon RX 7900 GRE",
+    "queries": [
+     "Radeon RX 7900 GRE"
+    ]
+   }
+  },
+  {
+   "id": "gpu15",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Radeon RX 580 Series",
+    "PNPDeviceID": "PCI\\VEN_1002&DEV_67DF&SUBSYS_E3531DA2&REV_E7"
+   },
+   "expected": {
+    "chip": "Radeon RX 580",
+    "queries": [
+     "Sapphire Radeon RX 580",
+     "Radeon RX 580"
+    ],
+    "notes": "'Series' = family name, DEV 67DF covers RX 470/480/570/580/590 -> low confidence"
+   }
+  },
+  {
+   "id": "gpu16",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon RX 6600M"
+   },
+   "expected": {
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "gpu17",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon(TM) Graphics",
+    "PNPDeviceID": "PCI\\VEN_1002&DEV_164E&SUBSYS_88771043&REV_C1"
+   },
+   "expected": {
+    "skip": true,
+    "notes": "Raphael iGPU (Ryzen 7000) - priced with the CPU"
+   }
+  },
+  {
+   "id": "gpu18",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon(TM) Vega 8 Graphics"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "gpu19",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon 780M Graphics"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "gpu20",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) UHD Graphics 770"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "gpu21",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Iris(R) Xe Graphics"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "gpu22",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Arc(TM) A770 Graphics",
+    "PNPDeviceID": "PCI\\VEN_8086&DEV_56A0&SUBSYS_10208086&REV_08"
+   },
+   "expected": {
+    "chip": "Arc A770",
+    "queries": [
+     "Arc A770"
+    ],
+    "notes": "SUBSYS 8086 = Intel Limited Edition (contains '(' -> no vendor query)"
+   }
+  },
+  {
+   "id": "gpu23",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Arc(TM) B580 Graphics"
+   },
+   "expected": {
+    "chip": "Arc B580",
+    "queries": [
+     "Arc B580"
+    ]
+   }
+  },
+  {
+   "id": "gpu24",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Arc(TM) Graphics"
+   },
+   "expected": {
+    "skip": true,
+    "notes": "Meteor/Arrow Lake iGPU, NOT a discrete Arc"
+   }
+  },
+  {
+   "id": "gpu25",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) Arc(TM) 140V GPU (16GB)"
+   },
+   "expected": {
+    "skip": true,
+    "notes": "Lunar Lake iGPU"
+   }
+  },
+  {
+   "id": "gpu26",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Microsoft Basic Display Adapter",
+    "PNPDeviceID": "PCI\\VEN_10DE&DEV_2484&SUBSYS_38901462&REV_A1"
+   },
+   "expected": {
+    "skip": true,
+    "notes": "no driver installed: the real GPU is hidden behind the basic driver -> resolve by VEN/DEV via pci.ids"
+   }
+  },
+  {
+   "id": "gpu27",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Parsec Virtual Display Adapter",
+    "PNPDeviceID": "ROOT\\DISPLAY\\0000"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "gpu28",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA RTX A4000"
+   },
+   "expected": {
+    "chip": "RTX A4000",
+    "queries": [
+     "RTX A4000"
+    ]
+   }
+  },
+  {
+   "id": "gpu29",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "AMD Radeon Pro W6800"
+   },
+   "expected": {
+    "chip": "Radeon Pro W6800",
+    "queries": [
+     "Radeon Pro W6800"
+    ]
+   }
+  },
+  {
+   "id": "gpu30",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "NVIDIA GeForce RTX 2080 SUPER"
+   },
+   "expected": {
+    "chip": "GeForce RTX 2080 SUPER",
+    "queries": [
+     "GeForce RTX 2080 SUPER"
+    ]
+   }
+  },
+  {
+   "id": "gpu31",
+   "kind": "gpu",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Name": "Intel(R) HD Graphics 4600"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "mb01",
+   "kind": "board",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "ROG STRIX B550-F GAMING",
+    "SystemProduct": "System Product Name"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "ROG STRIX B550-F GAMING",
+    "queries": [
+     "ASUS ROG STRIX B550-F GAMING"
+    ]
+   }
+  },
+  {
+   "id": "mb02",
+   "kind": "board",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Micro-Star International Co., Ltd.",
+    "Product": "MAG B550 TOMAHAWK (MS-7C91)",
+    "SystemProduct": "MS-7C91"
+   },
+   "expected": {
+    "vendor": "MSI",
+    "model": "MAG B550 TOMAHAWK",
+    "queries": [
+     "MSI MAG B550 TOMAHAWK",
+     "MSI MS-7C91"
+    ]
+   }
+  },
+  {
+   "id": "mb03",
+   "kind": "board",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Gigabyte Technology Co., Ltd.",
+    "Product": "B550 AORUS ELITE V2",
+    "SystemProduct": "B550 AORUS ELITE V2"
+   },
+   "expected": {
+    "vendor": "Gigabyte",
+    "model": "B550 AORUS ELITE V2",
+    "queries": [
+     "Gigabyte B550 AORUS ELITE V2"
+    ]
+   }
+  },
+  {
+   "id": "mb04",
+   "kind": "board",
+   "source": "WMI on the dev PC (research/hardware-detect/samples/cim_*.json)",
+   "raw": {
+    "Manufacturer": "Gigabyte Technology Co., Ltd.",
+    "Product": "Z790 AORUS ELITE AX"
+   },
+   "expected": {
+    "vendor": "Gigabyte",
+    "model": "Z790 AORUS ELITE AX",
+    "queries": [
+     "Gigabyte Z790 AORUS ELITE AX"
+    ]
+   }
+  },
+  {
+   "id": "mb05",
+   "kind": "board",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Micro-Star International Co., Ltd.",
+    "Product": "MS-7B98"
+   },
+   "expected": {
+    "vendor": "MSI",
+    "model": "MS-7B98",
+    "queries": [
+     "MSI MS-7B98"
+    ],
+    "notes": "codename-only (older MSI BIOS); MS-7B98 = Z390-A PRO; needs bundled MS-xxxx table"
+   }
+  },
+  {
+   "id": "mb06",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "ASRock",
+    "Product": "B550M Pro4"
+   },
+   "expected": {
+    "vendor": "ASRock",
+    "model": "B550M Pro4",
+    "queries": [
+     "ASRock B550M Pro4"
+    ]
+   }
+  },
+  {
+   "id": "mb07",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "TUF GAMING B550-PLUS"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "TUF GAMING B550-PLUS",
+    "queries": [
+     "ASUS TUF GAMING B550-PLUS"
+    ]
+   }
+  },
+  {
+   "id": "mb08",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "PRIME B450M-A"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "PRIME B450M-A",
+    "queries": [
+     "ASUS PRIME B450M-A"
+    ]
+   }
+  },
+  {
+   "id": "mb09",
+   "kind": "board",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "ROG STRIX Z690-A GAMING WIFI D4"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "ROG STRIX Z690-A GAMING WIFI D4",
+    "queries": [
+     "ASUS ROG STRIX Z690-A GAMING WIFI D4"
+    ]
+   }
+  },
+  {
+   "id": "mb10",
+   "kind": "board",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "ROG CROSSHAIR VIII HERO"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "ROG CROSSHAIR VIII HERO",
+    "queries": [
+     "ASUS ROG CROSSHAIR VIII HERO"
+    ]
+   }
+  },
+  {
+   "id": "mb11",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Micro-Star International Co., Ltd.",
+    "Product": "MPG Z790 EDGE WIFI (MS-7D91)"
+   },
+   "expected": {
+    "vendor": "MSI",
+    "model": "MPG Z790 EDGE WIFI",
+    "queries": [
+     "MSI MPG Z790 EDGE WIFI",
+     "MSI MS-7D91"
+    ]
+   }
+  },
+  {
+   "id": "mb12",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Gigabyte Technology Co., Ltd.",
+    "Product": "X570 AORUS ELITE WIFI"
+   },
+   "expected": {
+    "vendor": "Gigabyte",
+    "model": "X570 AORUS ELITE WIFI",
+    "queries": [
+     "Gigabyte X570 AORUS ELITE WIFI"
+    ]
+   }
+  },
+  {
+   "id": "mb13",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Gigabyte Technology Co., Ltd.",
+    "Product": "B450M DS3H"
+   },
+   "expected": {
+    "vendor": "Gigabyte",
+    "model": "B450M DS3H",
+    "queries": [
+     "Gigabyte B450M DS3H"
+    ]
+   }
+  },
+  {
+   "id": "mb14",
+   "kind": "board",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Dell Inc.",
+    "Product": "0YNVJG",
+    "SystemProduct": "OptiPlex 7070"
+   },
+   "expected": {
+    "vendor": "Dell",
+    "unpriceable": true,
+    "notes": "OEM board; system = OptiPlex 7070"
+   }
+  },
+  {
+   "id": "mb15",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "HP",
+    "Product": "8054",
+    "SystemProduct": "HP EliteDesk 800 G3 SFF"
+   },
+   "expected": {
+    "vendor": "HP",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "mb16",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "LENOVO",
+    "Product": "3102",
+    "SystemProduct": "10M7CTO1WW"
+   },
+   "expected": {
+    "vendor": "Lenovo",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "mb17",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "To Be Filled By O.E.M.",
+    "Product": "To Be Filled By O.E.M."
+   },
+   "expected": {
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "mb18",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "ASRock",
+    "Product": "X570 Phantom Gaming 4"
+   },
+   "expected": {
+    "vendor": "ASRock",
+    "model": "X570 Phantom Gaming 4",
+    "queries": [
+     "ASRock X570 Phantom Gaming 4"
+    ]
+   }
+  },
+  {
+   "id": "mb19",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "ASUSTeK COMPUTER INC.",
+    "Product": "PRIME Z790-P WIFI"
+   },
+   "expected": {
+    "vendor": "ASUS",
+    "model": "PRIME Z790-P WIFI",
+    "queries": [
+     "ASUS PRIME Z790-P WIFI"
+    ]
+   }
+  },
+  {
+   "id": "mb20",
+   "kind": "board",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Micro-Star International Co., Ltd.",
+    "Product": "B450 TOMAHAWK MAX (MS-7C02)"
+   },
+   "expected": {
+    "vendor": "MSI",
+    "model": "B450 TOMAHAWK MAX",
+    "queries": [
+     "MSI B450 TOMAHAWK MAX",
+     "MSI MS-7C02"
+    ]
+   }
+  },
+  {
+   "id": "mb21",
+   "kind": "board",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "FUJITSU",
+    "Product": "D3644-B1"
+   },
+   "expected": {
+    "vendor": "Fujitsu",
+    "unpriceable": true
+   }
+  },
+  {
+   "id": "ram01",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Unknown",
+    "PartNumber": "CMK16GX4M2B3200C16  ",
+    "Modules": 2,
+    "ModuleGB": 8,
+    "Speed": 3200,
+    "DDR": "DDR4"
+   },
+   "expected": {
+    "vendor": "Corsair",
+    "kitPN": "CMK16GX4M2B3200C16",
+    "queries": [
+     "CMK16GX4M2B3200C16"
+    ],
+    "notes": "Corsair SPD = kit PN; 2 modules = 1 kit"
+   }
+  },
+  {
+   "id": "ram02",
+   "kind": "ram",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Unknown",
+    "PartNumber": "CMK32GX4M2E3200C16  ",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "Corsair",
+    "kitPN": "CMK32GX4M2E3200C16",
+    "queries": [
+     "CMK32GX4M2E3200C16"
+    ]
+   }
+  },
+  {
+   "id": "ram03",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "04CD",
+    "PartNumber": "F4-3200C16-8GVKB",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "G.Skill",
+    "kitPN": "F4-3200C16D-16GVKB",
+    "queries": [
+     "F4-3200C16D-16GVKB",
+     "F4-3200C16-8GVKB"
+    ]
+   }
+  },
+  {
+   "id": "ram04",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "G Skill Intl",
+    "PartNumber": "F4-3200C16-16GVK",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "G.Skill",
+    "kitPN": "F4-3200C16D-32GVK",
+    "queries": [
+     "F4-3200C16D-32GVK",
+     "F4-3200C16-16GVK"
+    ]
+   }
+  },
+  {
+   "id": "ram05",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "G Skill Intl",
+    "PartNumber": "F4-3600C16-8GTZNC",
+    "Modules": 4,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "G.Skill",
+    "kitPN": "F4-3600C16Q-32GTZNC",
+    "queries": [
+     "F4-3600C16Q-32GTZNC",
+     "F4-3600C16-8GTZNC"
+    ]
+   }
+  },
+  {
+   "id": "ram06",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "G Skill Intl",
+    "PartNumber": "F5-6000J3038F16G",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "G.Skill",
+    "queries": [
+     "F5-6000J3038F16GX2",
+     "F5-6000J3038F16G"
+    ],
+    "notes": "retail kit F5-6000J3038F16GX2-TZ5RK etc. -> prefix search"
+   }
+  },
+  {
+   "id": "ram07",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Kingston",
+    "PartNumber": "KF3200C16D4/8GX",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "queries": [
+     "Kingston FURY Beast DDR4-3200 CL16 16GB",
+     "Kingston FURY Beast DDR4-3200 8GB"
+    ],
+    "notes": "SPD PN is not a retail SKU; retail equivalent KF432C16BBK2/16 (validated on alternate.de)"
+   }
+  },
+  {
+   "id": "ram08",
+   "kind": "ram",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Kingston",
+    "PartNumber": "KHX3200C16D4/16GX   ",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "queries": [
+     "Kingston HyperX Fury DDR4-3200 CL16 32GB",
+     "Kingston HyperX Fury DDR4-3200 16GB"
+    ]
+   }
+  },
+  {
+   "id": "ram09",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Kingston",
+    "PartNumber": "99U5471-012.A00LF",
+    "Modules": 1,
+    "ModuleGB": 4,
+    "Speed": 1600,
+    "DDR": "DDR3"
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "queries": [
+     "Kingston DDR3-1600 4GB"
+    ],
+    "notes": "99U5xxx = Kingston internal/OEM number"
+   }
+  },
+  {
+   "id": "ram10",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Kingston",
+    "PartNumber": "KVR16N11/8",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "queries": [
+     "KVR16N11/8"
+    ]
+   }
+  },
+  {
+   "id": "ram11",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Crucial Technology",
+    "PartNumber": "BL8G32C16U4B.M8FE1",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "kitPN": "BL2K8G32C16U4B",
+    "queries": [
+     "BL2K8G32C16U4B",
+     "BL8G32C16U4B"
+    ]
+   }
+  },
+  {
+   "id": "ram12",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "859B",
+    "PartNumber": "CT8G4DFS832A.C8FE",
+    "Modules": 1,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "queries": [
+     "CT8G4DFS832A"
+    ]
+   }
+  },
+  {
+   "id": "ram13",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Samsung",
+    "PartNumber": "M378A1K43CB2-CTD",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "queries": [
+     "M378A1K43CB2-CTD"
+    ],
+    "notes": "OEM module, price per module x2"
+   }
+  },
+  {
+   "id": "ram14",
+   "kind": "ram",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "80AD000080AD",
+    "PartNumber": "HMA82GU6DJR8N-VK    ",
+    "Modules": 4,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "SK hynix",
+    "queries": [
+     "HMA82GU6DJR8N-VK"
+    ],
+    "notes": "Dell OEM; JEDEC hex manufacturer repeated"
+   }
+  },
+  {
+   "id": "ram15",
+   "kind": "ram",
+   "source": "WMI on the dev PC (research/hardware-detect/samples/cim_*.json)",
+   "raw": {
+    "Manufacturer": "Patriot Memory (PDP Systems)",
+    "PartNumber": "7600 Series",
+    "Modules": 2,
+    "ModuleGB": 16,
+    "Speed": 7600,
+    "DDR": "DDR5"
+   },
+   "expected": {
+    "vendor": "Patriot",
+    "queries": [
+     "Patriot DDR5-7600 32GB"
+    ],
+    "notes": "non-unique marketing string -> spec query, low confidence"
+   }
+  },
+  {
+   "id": "ram16",
+   "kind": "ram",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "A-DATA Technology",
+    "PartNumber": "DDR4 3200           ",
+    "Modules": 2,
+    "ModuleGB": 16,
+    "Speed": 3200,
+    "DDR": "DDR4"
+   },
+   "expected": {
+    "vendor": "ADATA",
+    "queries": [
+     "ADATA DDR4-3200 32GB"
+    ]
+   }
+  },
+  {
+   "id": "ram17",
+   "kind": "ram",
+   "source": "linuxhw/DMI directory listing (board product strings) / README memory table",
+   "raw": {
+    "Manufacturer": "Team Group Inc.",
+    "PartNumber": "TEAMGROUP-UD4-3200",
+    "Modules": 2,
+    "ModuleGB": 8,
+    "Speed": 3200,
+    "DDR": "DDR4"
+   },
+   "expected": {
+    "vendor": "TeamGroup",
+    "queries": [
+     "TeamGroup DDR4-3200 16GB"
+    ]
+   }
+  },
+  {
+   "id": "ram18",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "Unknown",
+    "PartNumber": "CMK32GX5M2B5600C36",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "Corsair",
+    "kitPN": "CMK32GX5M2B5600C36",
+    "queries": [
+     "CMK32GX5M2B5600C36"
+    ]
+   }
+  },
+  {
+   "id": "ram19",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "802C",
+    "PartNumber": "8ATF1G64AZ-2G6E1",
+    "Modules": 1,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "vendor": "Micron",
+    "queries": [
+     "8ATF1G64AZ-2G6E1"
+    ]
+   }
+  },
+  {
+   "id": "ram20",
+   "kind": "ram",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Manufacturer": "859B",
+    "PartNumber": "BL16G32C16U4B.M16FE1",
+    "Modules": 2,
+    "ModuleGB": 16
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "kitPN": "BL2K16G32C16U4B",
+    "queries": [
+     "BL2K16G32C16U4B",
+     "BL16G32C16U4B"
+    ]
+   }
+  },
+  {
+   "id": "ram21",
+   "kind": "ram",
+   "source": "linuxhw/DMI repo raw dmidecode (SMBIOS type 2/17 strings = Win32_BaseBoard / Win32_PhysicalMemory)",
+   "raw": {
+    "Manufacturer": "Unknown",
+    "PartNumber": "Unknown",
+    "Modules": 2,
+    "ModuleGB": 8
+   },
+   "expected": {
+    "queries": [],
+    "notes": "empty slot / no data -> unpriceable"
+   }
+  },
+  {
+   "id": "st01",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "Samsung SSD 970 EVO Plus 1TB",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "model": "970 EVO Plus 1TB",
+    "mpn": "MZ-V7S1T0",
+    "queries": [
+     "MZ-V7S1T0",
+     "Samsung 970 EVO Plus 1TB"
+    ]
+   }
+  },
+  {
+   "id": "st02",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Samsung SSD 980 PRO 2TB",
+    "SizeBytes": 2000398934016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "model": "980 PRO 2TB",
+    "mpn": "MZ-V8P2T0",
+    "queries": [
+     "MZ-V8P2T0",
+     "Samsung 980 PRO 2TB"
+    ]
+   }
+  },
+  {
+   "id": "st03",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Samsung SSD 870 EVO 500GB",
+    "SizeBytes": 500107862016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "model": "870 EVO 500GB",
+    "mpn": "MZ-77E500",
+    "queries": [
+     "MZ-77E500",
+     "Samsung 870 EVO 500GB"
+    ]
+   }
+  },
+  {
+   "id": "st04",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "SAMSUNG MZVLB512HAJQ-000L7",
+    "SizeBytes": 512110190592,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "mpn": "MZVLB512HAJQ-000L7",
+    "queries": [
+     "MZVLB512HAJQ-000L7",
+     "MZVLB512HAJQ"
+    ],
+    "notes": "PM981 OEM (laptops/OEM desktops)"
+   }
+  },
+  {
+   "id": "st05",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "SAMSUNG MZVL2512HCJQ-00B00",
+    "SizeBytes": 512110190592,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "mpn": "MZVL2512HCJQ-00B00",
+    "queries": [
+     "MZVL2512HCJQ-00B00",
+     "MZVL2512HCJQ"
+    ],
+    "notes": "PM9A1 OEM"
+   }
+  },
+  {
+   "id": "st06",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "WDC WD10EZEX-08WN4A0",
+    "SizeBytes": 1000204886016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "WD",
+    "model": "WD10EZEX",
+    "mpn": "WD10EZEX",
+    "queries": [
+     "WD WD10EZEX",
+     "WD10EZEX"
+    ]
+   }
+  },
+  {
+   "id": "st07",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "WDC WDS500G2B0A-00SM50",
+    "SizeBytes": 500107862016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "WD",
+    "model": "WDS500G2B0A",
+    "mpn": "WDS500G2B0A",
+    "queries": [
+     "WD WDS500G2B0A",
+     "WDS500G2B0A"
+    ]
+   }
+  },
+  {
+   "id": "st08",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "WD_BLACK SN850X 1000GB",
+    "SizeBytes": 1000202273280,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "WD",
+    "model": "WD_BLACK SN850X 1TB",
+    "queries": [
+     "WD_BLACK SN850X 1TB",
+     "WD SN850X 1TB"
+    ]
+   }
+  },
+  {
+   "id": "st09",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "WD Blue SN570 1TB",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "WD",
+    "model": "WD Blue SN570 1TB",
+    "queries": [
+     "WD Blue SN570 1TB",
+     "WD SN570 1TB"
+    ]
+   }
+  },
+  {
+   "id": "st10",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "WDC PC SN730 SDBQNTY-512G-1001",
+    "SizeBytes": 512110190592,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "WD",
+    "queries": [
+     "WD SN730"
+    ],
+    "notes": "OEM; retail equivalent WD_BLACK SN750 class"
+   }
+  },
+  {
+   "id": "st11",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "ST2000DM008-2FR102",
+    "SizeBytes": 2000398934016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Seagate",
+    "model": "ST2000DM008",
+    "mpn": "ST2000DM008",
+    "queries": [
+     "Seagate ST2000DM008",
+     "ST2000DM008"
+    ]
+   }
+  },
+  {
+   "id": "st12",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "ST1000LM035-1RK172",
+    "SizeBytes": 1000204886016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Seagate",
+    "model": "ST1000LM035",
+    "mpn": "ST1000LM035",
+    "queries": [
+     "Seagate ST1000LM035",
+     "ST1000LM035"
+    ]
+   }
+  },
+  {
+   "id": "st13",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "TOSHIBA DT01ACA100",
+    "SizeBytes": 1000204886016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Toshiba",
+    "model": "DT01ACA100",
+    "mpn": "DT01ACA100",
+    "queries": [
+     "Toshiba DT01ACA100"
+    ]
+   }
+  },
+  {
+   "id": "st14",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "KINGSTON SNV2S1000G",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "model": "SNV2S/1000G",
+    "mpn": "SNV2S/1000G",
+    "queries": [
+     "Kingston SNV2S/1000G",
+     "SNV2S/1000G"
+    ]
+   }
+  },
+  {
+   "id": "st15",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "KINGSTON SA400S37240G",
+    "SizeBytes": 240057409536,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Kingston",
+    "model": "SA400S37/240G",
+    "mpn": "SA400S37/240G",
+    "queries": [
+     "Kingston SA400S37/240G",
+     "SA400S37/240G"
+    ]
+   }
+  },
+  {
+   "id": "st16",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "CT1000P3SSD8",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "model": "CT1000P3SSD8",
+    "mpn": "CT1000P3SSD8",
+    "queries": [
+     "Crucial CT1000P3SSD8",
+     "CT1000P3SSD8"
+    ]
+   }
+  },
+  {
+   "id": "st17",
+   "kind": "storage",
+   "source": "linuxhw/SMART README drive model list",
+   "raw": {
+    "Model": "CT500MX500SSD1",
+    "SizeBytes": 500107862016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "model": "CT500MX500SSD1",
+    "mpn": "CT500MX500SSD1",
+    "queries": [
+     "Crucial CT500MX500SSD1",
+     "CT500MX500SSD1"
+    ]
+   }
+  },
+  {
+   "id": "st18",
+   "kind": "storage",
+   "source": "WMI on the dev PC (research/hardware-detect/samples/cim_*.json)",
+   "raw": {
+    "Model": "CT1000P1SSD8",
+    "SizeBytes": 1000202273280,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Crucial",
+    "model": "CT1000P1SSD8",
+    "mpn": "CT1000P1SSD8",
+    "queries": [
+     "Crucial CT1000P1SSD8",
+     "CT1000P1SSD8"
+    ]
+   }
+  },
+  {
+   "id": "st19",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "INTEL SSDPEKNW010T8",
+    "SizeBytes": 1024209543168,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Intel",
+    "model": "SSDPEKNW010T8",
+    "mpn": "SSDPEKNW010T8",
+    "queries": [
+     "SSDPEKNW010T8"
+    ],
+    "notes": "Intel 660p 1TB; retail SKU SSDPEKNW010T8X1 -> prefix"
+   }
+  },
+  {
+   "id": "st20",
+   "kind": "storage",
+   "source": "task statement",
+   "raw": {
+    "Model": "SKHynix_HFS512GDE9X081N",
+    "SizeBytes": 512110190592,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "SK hynix",
+    "notes": "OEM"
+   }
+  },
+  {
+   "id": "st21",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Micron_2450_MTFDKBA512TFK",
+    "SizeBytes": 512110190592,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Micron",
+    "notes": "OEM"
+   }
+  },
+  {
+   "id": "st22",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Lexar SSD NM790 1TB",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Lexar",
+    "queries": [
+     "Lexar NM790 1TB"
+    ]
+   }
+  },
+  {
+   "id": "st23",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "WD Elements 25A2 USB Device",
+    "SizeBytes": 2000365289472,
+    "BusType": "USB"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "st24",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Msft Virtual Disk",
+    "SizeBytes": 68719476736,
+    "BusType": "FileBackedVirtual"
+   },
+   "expected": {
+    "skip": true
+   }
+  },
+  {
+   "id": "st25",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "SHGP31-1000GM",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "SK hynix",
+    "model": "SHGP31-1000GM",
+    "mpn": "SHGP31-1000GM",
+    "queries": [
+     "SHGP31-1000GM"
+    ],
+    "notes": "SK hynix Platinum P41 1TB retail"
+   }
+  },
+  {
+   "id": "st26",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Samsung SSD 990 PRO with Heatsink 2TB",
+    "SizeBytes": 2000398934016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "model": "990 PRO 2TB",
+    "mpn": "MZ-V9P2T0",
+    "queries": [
+     "MZ-V9P2T0",
+     "Samsung 990 PRO 2TB"
+    ],
+    "notes": "heatsink SKU is MZ-V9P2T0CW / GW; prefix search finds both; prefer the one whose title says heatsink"
+   }
+  },
+  {
+   "id": "st27",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Seagate FireCuda 530 ZP1000GM30013",
+    "SizeBytes": 1000204886016,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Seagate",
+    "mpn": "ZP1000GM30013",
+    "queries": [
+     "ZP1000GM30013",
+     "Seagate Firecuda 530"
+    ]
+   }
+  },
+  {
+   "id": "st28",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "KBG40ZNS256G NVMe KIOXIA 256GB",
+    "SizeBytes": 256060514304,
+    "BusType": "NVMe"
+   },
+   "expected": {
+    "vendor": "Kioxia",
+    "notes": "OEM"
+   }
+  },
+  {
+   "id": "st29",
+   "kind": "storage",
+   "source": "known Windows naming pattern (not re-verified live)",
+   "raw": {
+    "Model": "Samsung SSD 860 EVO 500GB",
+    "SizeBytes": 500107862016,
+    "BusType": "SATA"
+   },
+   "expected": {
+    "vendor": "Samsung",
+    "model": "860 EVO 500GB",
+    "mpn": "MZ-76E500",
+    "queries": [
+     "MZ-76E500",
+     "Samsung 860 EVO 500GB"
+    ]
+   }
+  }
+ ]
+}

@@ -19,6 +19,9 @@ reqwest.workspace = true
 encoding_rs.workspace = true
 regex.workspace = true
 log.workspace = true
+# gunzip for bodies that arrive gzip-compressed without Content-Encoding (web archive); already in the
+# dependency tree through reqwest's gzip support, pure Rust backend (miniz_oxide).
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }

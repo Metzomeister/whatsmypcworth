@@ -1,0 +1,628 @@
+<!doctype html>
+<html>
+<head>
+<!-- starttrans -->
+<meta name="viewport" content="initial-scale=1">
+<title>429 Too Fast, you are temporarily banned</title>
+<style>
+/*
+*
+* Color scheme – GEPOR-3319
+* -------------------------
+*
+* Dark mode colors are defined in client/variables/variables.less
+* Naming suggestions: https://coolors.co/
+*/
+:root {
+/* Base */
+--font-family-base: Verdana, sans-serif;
+--color-accent: var(--gh-blue);
+--color-accent-font: var(--white);
+/* Body */
+--color-body-bg: var(--grey-lighter-47);
+--color-body-bg-alpha-0: var(--grey-lighter-47-alpha-0);
+--color-font: var(--black);
+--color-font-secondary: var(--grey-darker-5);
+--color-font-tertiary: var(--grey-darker-20);
+--color-heading: var(--black);
+--color-border: var(--grey-lighter-40);
+--color-border-lighter: var(--grey-lighter-45);
+--color-border-darker: var(--grey-lighter-20);
+--color-outline: var(--color-accent);
+/* Alert */
+--color-alert-bg: var(--gh-blue-lighter-60);
+--color-alert-font: var(--color-font);
+--color-alert-success-bg: var(--green-lighter-50);
+--color-alert-success-font: var(--green-darker-10);
+--color-alert-warning-bg: var(--apricot-lighter-45);
+--color-alert-warning-font: var(--apricot-darker-20);
+--color-alert-error-bg: var(--red-lighter-45);
+--color-alert-error-font: var(--red-darker-35);
+/* Highlighting of bought products (wishlist) */
+--color-bought-highlighting: var(--green-lighter-60);
+/* Tooltip */
+--color-tooltip-bg: rgba(0, 0, 0, 0.95);
+--color-tooltip-font: var(--white);
+--size-tooltip-font: 0.75rem;
+--size-tooltip-arrow: 5px;
+/* Header/Footer */
+--color-header-bg: linear-gradient(90deg, var(--gh-blue-base) 0, hsl(207deg 100% 25%) 100%);
+--color-navigation-bg: hsl(207, 87%, 25%);
+--color-footer-bg: var(--grey-darker-35);
+--color-footer-font: var(--grey-lighter-40);
+/* Hero / Marketing Box */
+--color-hero-bg: var(--gh-blue);
+--color-hero-font: var(--white);
+--color-marketing-box-bg: var(--gh-blue);
+--color-marketing-box-font: var(--white);
+--color-countdown-separator: var(--grey-lighter-30);
+--color-countdown-accent: var(--gh-blue-darker-5);
+--color-countdown-alert: var(--crimson-lighter-2);
+/* TOC */
+--color-toc-bg: var(--white);
+--color-toc-font: var(--color-link);
+/* Cards */
+--color-card-bg: var(--white);
+--color-card-bg-secondary: var(--gh-blue-lighter-65);
+--color-card-bg-hover: var(--grey-lighter-51);
+--border-card: 1px solid var(--color-border);
+--shadow-card:
+0 0 0.2px rgba(0, 0, 0, 0.017), 0 0 0.5px rgba(0, 0, 0, 0.024), 0 0 1px rgba(0, 0, 0, 0.03),
+0 0 1.8px rgba(0, 0, 0, 0.036), 0 0 3.3px rgba(0, 0, 0, 0.043), 0 0 8px rgba(0, 0, 0, 0.06);
+--color-what-header-bg: linear-gradient(90deg, var(--gh-blue-base), var(--gh-blue-darker-5) 100%);
+--color-what-header-bg-alt: linear-gradient(90deg, var(--grey-darker-20), var(--grey-darker-25) 100%);
+--color-what-header-font: var(--white);
+/* Link */
+--color-link: var(--gh-blue);
+--color-link-hover: var(--gh-blue-lighter-10);
+--color-link-secondary: var(--grey-darker-5);
+--color-link-secondary-hover: var(--grey-darker-10);
+--color-link-header: var(--white);
+--color-link-navigation: var(--white);
+--color-link-footer: var(--grey-lighter-20);
+--color-hover-bg: var(--gh-blue-lighter-66);
+/* Dialogs */
+--color-dialog-bg: var(--white);
+--color-dialog-close: var(--grey-base);
+--color-dialog-backdrop: rgba(0, 0, 0, 0.75);
+--border-dialog: 1px solid var(--color-border);
+/* Prodlist / DataTables */
+--color-prodlist-bg: #f4f6fb;
+--color-prodlist-header-bg: #d1d7e4;
+--color-list-zebra-bg: var(--grey-lighter-51); /* alternating row background */
+--color-filterbox-bg: var(--gh-blue-lighter-65);
+--color-free-shipping: var(--crimson-base);
+--border-products: 1px solid var(--color-border);
+/* Filter */
+--color-active-filter-tag-bg: var(--color-button-bg);
+--color-active-filter-tag: var(--color-button-font);
+/* FilterTags variant="redesign" */
+--color-filter-tag-hover-bg: var(--grey-lighter-45);
+--color-active-filter-tag-redesign-bg: hsla(207, 100%, 50%, 0.161);
+--color-active-filter-tag-redesign: var(--gh-blue-darker-5);
+--color-active-filter-tag-hover-bg: var(--gh-blue-lighter-55);
+--color-active-filter-tag-border: var(--gh-blue-alpha-20);
+/* Buttons / Form */
+--color-offer-button: var(--black);
+--color-offer-button-hover: var(--black);
+--color-offer-button-bg: linear-gradient(#f7e852, #fad86e);
+--color-offer-button-hover-bg: linear-gradient(#f4e878, #f7dd8c);
+--color-offer-button-border: #d5b13e;
+--color-button-bg: var(--gh-blue-base);
+--color-button-font: var(--white);
+--color-button-hover-bg: var(--gh-blue-lighter-10);
+--color-button-hover-font: var(--white);
+--color-button-outline-bg: var(--white);
+--color-button-outline-font: var(--black);
+--color-button-outline-hover-bg: var(--grey-lighter-50);
+--color-button-outline-hover-font: var(--black);
+--color-button-outline-border: var(--color-border-darker);
+--color-button-error-bg: var(--red-base);
+--color-button-error-hover-bg: var(--red-lighter-10);
+--color-button-success-bg: var(--green-base);
+--color-button-success-hover-bg: var(--green-lighter-10);
+--color-input-bg: var(--white);
+--color-input-bg-disabled: var(--grey-lighter-50);
+--color-input-border: var(--color-border-darker);
+--color-input-error-bg: var(--red-lighter-50);
+/* Availability */
+--green-available: #d0ffd0;
+--yellow-available-shortly: #ffffd0;
+/* Danube */
+--color-danube-reference-cell-bg: var(--grey-lighter-51);
+--color-danube-reference-cell-highlight-bg: #ebebeb;
+--color-danube-zebra-highlight-bg: var(--gh-blue-lighter-69);
+--color-danube-font-reference: var(--grey-darker-5);
+--color-danube-cell-better-bg: #cdecd6;
+--color-danube-cell-worse-bg: #f3d5d5;
+/* Tarife */
+--tarife-bg: hsla(253, 19%, 76%, 0.851);
+--tarife-accent: hsl(254, 41%, 16%);
+--tarife-accent-hover: hsl(255, 38%, 25%);
+/* Sizing */
+--max-width-site: 1919.98px;
+--min-width-site: 600px;
+/* CSS Stars */
+--size-stars-rating: 1.125rem;
+--size-stars-rating-label: 0.7rem;
+--color-stars-rating-label: var(--grey-darker-5);
+--color-hover-stars-rating-label: var(--grey-darker-20);
+--color-active-stars-rating: var(--apricot-base);
+--color-inactive-stars-rating: var(--grey-lighter-20);
+/* Chart */
+--color-chart-line-offers: var(--color-accent);
+--color-chart-line-no-offers: var(--grey-lighter-25);
+--color-chart-grid: hsla(0, 0%, 38%, 0.07);
+--color-chart-trendline: hsla(123, 51%, 35%, 0.9);
+--color-chart-median: hsla(41, 100%, 55%, 0.9);
+--color-chart-important-dates: hsla(0, 100%, 90%, 0.5);
+--color-chart-message-bg: var(--grey-lighter-50);
+/* Badge */
+--color-badge-bg: var(--grey-lighter-40);
+--color-badge-font: var(--black);
+/* Availability */
+--color-available-bg: var(--green-lighter-10);
+--color-shortly-bg: var(--apricot-lighter-5);
+--color-any-bg: var(--grey-lighter-25);
+/* Base Colors */
+--grey-base: hsl(0, 0%, 45%);
+--grey-base-alpha-20: hsla(0, 0%, 45%, 0.2);
+--grey-base-alpha-30: hsla(0, 0%, 45%, 0.3);
+--grey-lighter-20: hsl(0, 0%, 65%);
+--grey-lighter-25: hsl(0, 0%, 70%);
+--grey-lighter-30: hsl(0, 0%, 75%);
+--grey-lighter-40: hsl(0, 0%, 85%);
+--grey-lighter-45: hsl(0, 0%, 90%);
+--grey-lighter-47: hsl(0, 0%, 92%);
+--grey-lighter-47-alpha-0: hsla(0, 0%, 92%, 0);
+--grey-lighter-50: hsl(0, 0%, 95%);
+--grey-lighter-50-alpha-0: hsla(0, 0%, 95%, 0);
+--grey-lighter-51: hsl(0, 0%, 96%);
+--grey-lighter-52: hsl(0, 0%, 97%);
+--grey-darker-5: hsl(0, 0%, 40%);
+--grey-darker-10: hsl(0, 0%, 35%);
+--grey-darker-20: hsl(0, 0%, 25%);
+--grey-darker-25: hsl(0, 0%, 20%);
+--grey-darker-30: hsl(0, 0%, 15%);
+--grey-darker-35: hsl(0, 0%, 10%);
+--grey-darker-35-alpha-90: hsla(0, 0%, 10%, 0.9);
+--gh-blue-base: #005599;
+--gh-blue: var(--gh-blue-base);
+--gh-blue-alpha-10: hsla(207, 100%, 30%, 0.1);
+--gh-blue-alpha-20: hsla(207, 100%, 30%, 0.2);
+--gh-blue-alpha-70: hsla(207, 100%, 30%, 0.7);
+--gh-blue-lighter-10: hsl(207, 100%, 40%);
+--gh-blue-lighter-20: hsl(207, 100%, 50%);
+--gh-blue-lighter-55: hsl(207, 100%, 85%);
+--gh-blue-lighter-60: hsl(207, 100%, 90%);
+--gh-blue-lighter-65: hsl(216, 20%, 95%);
+--gh-blue-lighter-66: hsl(216, 100%, 96%);
+--gh-blue-lighter-69: hsl(225, 100%, 99%);
+--gh-blue-darker-5: hsl(207, 100%, 25%);
+--gh-blue-darker-15: hsl(207, 100%, 15%);
+--gh-blue-darker-20: hsl(207, 100%, 10%);
+--gh-blue-darker-24: hsl(207, 100%, 6%);
+--red-base: hsl(0, 100%, 45%);
+--red-lighter-10: hsl(0, 100%, 55%);
+--red-lighter-20: hsl(0, 100%, 65%);
+--red-lighter-25: hsl(0, 100%, 70%);
+--red-lighter-45: hsl(0, 100%, 90%);
+--red-lighter-50: hsl(0, 100%, 95%);
+--red-darker-5: hsl(0, 100%, 40%);
+--red-darker-15: hsl(0, 100%, 30%);
+--red-darker-25: hsl(0, 100%, 20%);
+--red-darker-35: hsl(0, 100%, 10%);
+--red-darker-40: hsl(0, 100%, 5%);
+--crimson-base: hsl(348, 83%, 47%);
+--crimson-lighter-2: hsl(348, 83%, 49%);
+--crimson-lighter-20: hsl(348, 83%, 67%);
+--crimson-lighter-25: hsl(348, 83%, 72%);
+--crimson-darker-10: hsl(348, 83%, 37%);
+--green-base: hsl(123, 51%, 35%);
+--green-lighter-10: hsl(123, 51%, 45%);
+--green-lighter-40: hsl(123, 51%, 75%);
+--green-lighter-50: hsl(123, 51%, 85%);
+--green-lighter-55: hsl(123, 51%, 90%);
+--green-lighter-60: hsl(137, 33%, 96%);
+--green-darker-5: hsl(123, 51%, 30%);
+--green-darker-10: hsl(123, 51%, 25%);
+--green-darker-15: hsl(123, 51%, 20%);
+--green-darker-25: hsl(123, 51%, 10%);
+--green-muted-darker-25: hsl(123, 20%, 20%);
+--apricot-base: hsl(41, 100%, 50%);
+--apricot-lighter-5: hsl(41, 100%, 55%);
+--apricot-lighter-10: hsl(41, 100%, 60%);
+--apricot-lighter-20: hsl(41, 100%, 70%);
+--apricot-lighter-45: hsl(41, 100%, 95%);
+--apricot-darker-10: hsl(41, 100%, 40%);
+--apricot-darker-20: hsl(41, 100%, 30%);
+--apricot-darker-40: hsl(41, 100%, 10%);
+--white: hsl(0, 0%, 99%);
+--white-alpha-0: hsla(0, 0%, 99%, 0);
+--white-alpha-10: hsla(0, 0%, 99%, 0.1);
+--white-alpha-15: hsla(0, 0%, 99%, 0.15);
+--white-alpha-25: hsla(0, 0%, 99%, 0.25);
+--white-alpha-30: hsla(0, 0%, 99%, 0.3);
+--white-alpha-50: hsla(0, 0%, 99%, 0.5);
+--white-alpha-75: hsla(0, 0%, 99%, 0.75);
+--black: hsl(0, 0%, 1%);
+--black-alpha-0: hsla(0, 0%, 1%, 0.1);
+--black-alpha-10: hsla(0, 0%, 1%, 0.1);
+--black-alpha-15: hsla(0, 0%, 1%, 0.15);
+--black-alpha-25: hsla(0, 0%, 1%, 0.25);
+--black-alpha-35: hsla(0, 0%, 1%, 0.35);
+--black-alpha-50: hsla(0, 0%, 1%, 0.5);
+--black-alpha-70: hsla(0, 0%, 1%, 0.7);
+--black-alpha-90: hsla(0, 0%, 1%, 0.9);
+--positive: #3fad45;
+--negative: #ff5252;
+--success-green: #4daf50;
+--error-red: var(--red-base);
+--error-red-alpha-15: rgba(230, 74, 25, 0.15);
+--highlight-color: hsl(45, 100%, 51%); /* highlight color for black week */
+--highlight-color-hover: hsl(45, 100%, 46%);
+--highlight-color-bg: #ffe050;
+/* Sizing */
+--base-size: 16px;
+--size-05: calc(var(--base-size) / 4 * 0.5);
+--size-1: calc(var(--base-size) / 4);
+--size-2: calc(var(--base-size) / 4 * 2);
+--size-3: calc(var(--base-size) / 4 * 3);
+--size-4: calc(var(--base-size) / 4 * 4);
+--size-5: calc(var(--base-size) / 4 * 5);
+--size-6: calc(var(--base-size) / 4 * 6);
+--size-7: calc(var(--base-size) / 4 * 7);
+--size-8: calc(var(--base-size) / 4 * 8);
+/* border radius */
+--border-radius: var(--size-1);
+--border-radius-medium: var(--size-2);
+--border-radius-large: var(--size-3);
+--border-radius-xlarge: var(--size-4);
+}
+*,
+*:before,
+*:after {
+box-sizing: border-box;
+}
+html {
+margin: 0;
+}
+body {
+margin: 0;
+padding: 0;
+font-family: Verdana, sans-serif;
+background: var(--color-body-bg);
+color: var(--color-font);
+min-height: 100%;
+-webkit-text-size-adjust: 100%;
+}
+meta {
+display: none;
+}
+img {
+border: 0;
+}
+p {
+margin: 0;
+}
+p + p {
+margin-top: 1rem;
+}
+a,
+a:visited {
+color: var(--color-link);
+}
+a:hover {
+color: var(--color-link-hover);
+}
+a:focus {
+transition: box-shadow 0.05s;
+outline: var(--color-outline) none medium;
+box-shadow: rgba(255, 255, 255, 0.8) 0px 0px 0px 2px, var(--gh-blue-darker-5) 0px 0px 0px 4px;
+}
+.flex {
+display: flex;
+}
+.flex--column {
+flex-direction: column;
+}
+.flex--align-center {
+align-items: center;
+}
+.flex--justify-center {
+justify-content: center;
+}
+.pt-4 {
+padding-top: 16px;
+}
+.pb-4 {
+padding-bottom: 16px;
+}
+.mt-2 {
+margin-top: 8px;
+}
+.mt-4 {
+margin-top: 16px;
+}
+.mb-4 {
+margin-bottom: 16px;
+}
+.gap-2 {
+gap: 8px;
+}
+.gap-4 {
+gap: 16px;
+}
+.text-center {
+text-align: center;
+}
+.text-left {
+text-align: left;
+}
+h1 {
+display: block;
+margin: 0 0 0.25rem;
+font-size: 1.2rem;
+font-weight: 700;
+}
+h2 {
+display: block;
+margin: 0 0 0.25rem;
+font-size: 0.9rem;
+font-weight: 700;
+}
+h1,
+h2 {
+color: var(--color-heading);
+}
+a {
+text-decoration: underline;
+}
+a:focus,
+a:hover {
+text-decoration: none;
+}
+a.button,
+a.button:hover,
+a.button:visited {
+color: var(--color-button-font);
+text-decoration: none;
+}
+.button {
+position: relative;
+display: inline-flex;
+justify-content: center;
+align-items: center;
+-webkit-appearance: none;
+-moz-appearance: none;
+appearance: none;
+border-radius: 0.25rem;
+cursor: pointer;
+font-family: inherit;
+font-size: 0.85rem;
+line-height: 1;
+opacity: 1;
+outline: none;
+padding: 0.5rem 0.75rem;
+-webkit-user-select: none;
+-moz-user-select: none;
+user-select: none;
+margin: 0.5rem 0;
+background: var(--color-button-bg);
+color: var(--color-button-font);
+border: 1px solid transparent;
+}
+.button:hover,
+.button:focus {
+background-color: var(--color-button-hover-bg);
+}
+.button:disabled {
+opacity: 0.5;
+pointer-events: none;
+filter: grayscale(1);
+}
+.button:not(.button--icon-only) svg.icon {
+margin-left: -0.25rem;
+margin-right: 0.5rem;
+}
+.button:not(.button--icon-only).button--icon-right svg.icon {
+margin-left: 0.5rem;
+margin-right: -0.25rem;
+}
+.button svg.icon {
+display: inline-block;
+max-width: 1.125rem;
+max-height: 1.125rem;
+margin: -0.125rem;
+}
+/*! landing-page */
+.landing-page {
+font-size: 0.75rem;
+padding: 32px 16px 48px;
+line-height: 1.5;
+}
+.landing-page h1 {
+font-size: 1.5rem;
+}
+@media (max-width: 768px) {
+.landing-page h1 {
+font-size: 1.25rem;
+}
+}
+.landing-page hr {
+margin: 32px 0;
+}
+.landing-page__content {
+max-width: 780px;
+margin: 0 auto 32px;
+font-size: 0.85rem;
+}
+ul.language-switcher {
+list-style: none;
+margin: 0;
+padding: 0;
+}
+ul.language-switcher li {
+margin: 0;
+padding: 0;
+}
+ul.language-switcher li button {
+appearance: none;
+border: none;
+background-color: transparent;
+font-size: inherit;
+font-family: inherit;
+margin: initial;
+padding: initial;
+cursor: pointer;
+color: var(--color-link);
+border-radius: 0;
+font-weight: normal;
+text-decoration: underline;
+}
+ul.language-switcher li button:hover,
+ul.language-switcher li button:focus {
+text-decoration: none;
+}
+</style>
+</head>
+<body id="ghbody" data-what="banned">
+<div class="landing-page flex flex--justify-center flex--align-center flex--column gap-4 text-center">
+<a href="/" class="landing-page__logo-wrapper flex">
+<img src="https://gzhls.at/b/brands/geizhals.svg" alt="Geizhals" width="150">
+</a>
+<div class="landing-page__content">
+<h1>Banned</h1>
+<h2>STATUS Code: 429 Too Fast, you are temporarily banned</h2>
+<form action="/" id="unban_form" method="POST">
+<div
+class="cf-turnstile"
+data-sitekey="0x4AAAAAACDBFuQMMXPnPZwb"
+data-theme="light"
+data-size="normal"
+data-callback="onTurnstileSuccess"
+></div>
+</form>
+<div class="text-left mt-4">
+<div class="flex gap-4 pt-4 pb-4 mt-4 mb-4">
+<i>Sprache | Language:</i>
+<ul class="language-switcher flex flex--align-center gap-4">
+<li>
+<button type="button" onclick="window.changeLanguage('de')">DE</button>
+</li>
+<li>
+<button type="button" onclick="window.changeLanguage('en')">EN</button>
+</li>
+</ul>
+</div>
+<span class="lang" id="lang-de">
+<p>
+Unser automatisches System hat ungewöhnlichen Datenverkehr von deinem Computer, aus deinem Netzwerk oder von deinem Internetanbieter festgestellt. Um unser Service für alle Nutzer aufrecht erhalten zu können, wurdest du vorübergehend gesperrt.
+</p>
+<h2 class="mt-4">Die häufigsten Gründe für eine Sperre:</h2>
+<ol>
+<li class="mb-4">
+<p><strong>Du verwendest eine VPN-Verbindung</strong></p>
+<p>Da sich in letzter Zeit missbräuchliche Zugriffe aus VPN-Netzen mehren, werden diese teilweise blockiert. Deaktiviere daher bitte deine VPN-Verbindung für die Nutzung von Geizhals.</p>
+</li>
+<li class="mb-4">
+<p><strong>Du greifst mithilfe von Scripts bzw. automatisiert auf unseren Preisvergleich zu</strong></p>
+<p>Wir bitten dich, ein automatisiertes Auslesen unseres Preisvergleichs zu vermeiden.</p>
+<ul class="mt-2">
+<li>Um über Preisänderungen informiert zu werden, kannst du unsere <a href="/?showpa">Preisalarme</a> verwenden</li>
+<li>Um über neue Produkte informiert zu werden, kannst du <a href="/?saved_searches">Kategoriesuchen</a> abonnieren</li>
+<li>Um einen Überblick über mehrere Produkte zu behalten, kannst du <a href="/wishlists">Wunschlisten</a> anlegen</li>
+</ul>
+</li>
+</ol>
+<h2 class="mt-4 pt-4">Erfolgte deine Sperre unberechtigt?</h2>
+<p>
+Kein System ist perfekt, manchmal passieren leider Fehler. Bitte schicke uns eine E-Mail an <a href="/cdn-cgi/l/email-protection#ec9b898e818d9f98899eac8b898596848d809fc28d98d39f998e86898f98d1aeada2c1a5a8d6a398baba9e8dd9de9f96d59aa0a68f99a0b89cd1"><span class="__cf_email__" data-cfemail="394e5c5b54584a4d5c4b795e5c50435158554a17584d">[email&#160;protected]</span></a> und gib uns folgende BAN-ID bekannt: OtVVra52sz9vLJcuLTp=
+</p>
+</span>
+<span class="lang" id="lang-en" hidden>
+<p>
+Our automated system has detected unusual traffic from your computer, your network or your ISP. To ensure our service for all users we have temporarily blocked you.
+</p>
+<h2 class="mt-4">Most common reasons for a ban:</h2>
+<ol>
+<li class="mb-4">
+<p><strong>You are using a VPN connection</strong></p>
+<p>VPN users are being blocked sometimes since there has been an increasing number of suspicious activities of VPN networks. Please deactivate your VPN connection to continue using Geizhals.</p>
+</li>
+<li class="mb-4">
+<p><strong>You are accessing our website using scripts or automatized</strong></p>
+<p>We are asking you to avoid an automated parsing of our website.</p>
+<ul class="mt-2">
+<li>You can subscribe to our <a href="/?showpa">price alerts</a> to be informed about price changes</li>
+<li>You can subscribe to the <a href="/?saved_searches">category searches</a> to be informed about new products</li>
+<li>You can create <a href="/wishlists">wish lists</a> to have an overview of multiple products</li>
+</ul>
+</li>
+</ol>
+<h2 class="mt-4 pt-4">Was your ban unjustified?</h2>
+<p>
+No system works perfectly, sometimes mistakes can occur. Please send us an email to <a href="/cdn-cgi/l/email-protection#91e6f4f3fcf0e2e5f4e3d1f6f4f8ebf9f0fde2bff0e5aee2e4f3fbf4f2e5acd3d0dfbcd8d5abdee5c7c7e3f0a4a3e2eba8e7dddbf2e4ddc5e1ac"><span class="__cf_email__" data-cfemail="fc8b999e919d8f88998ebc9b999586949d908fd29d88">[email&#160;protected]</span></a> and share the following ban ID with us: OtVVra52sz9vLJcuLTp=
+</p>
+</span>
+</div>
+<form name="frm">
+<input type="hidden" id="hdipt">
+</form>
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script
+src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+async
+defer
+></script>
+<script>
+const languages = document.querySelectorAll('.lang');
+const getLanguage = {
+de: document.getElementById('lang-de'),
+en: document.getElementById('lang-en'),
+}
+window.changeLanguage = function(lang) {
+languages.forEach((language) => language.setAttribute('hidden', ''));
+getLanguage[lang].removeAttribute('hidden');
+}
+if (!/^(de|pl)\b/.test(navigator.language)) {
+window.changeLanguage('en');
+}
+async function loadMrk() {
+let mrkIpt = document.getElementById("hdipt");
+const response = await fetch('https://666kb.com/i/z/z/z/429.html?ban_id=OtVVra52sz9vLJcuLTp=&mrkIpt=1');
+mrkIpt.value = await response.text();
+}
+var expireDateTime;
+function setExpireDateTime(delay) {
+var now = new Date();
+var time = now.getTime() + delay;
+if (!expireDateTime || time > expireDateTime) {
+expireDateTime = time;
+}
+}
+setExpireDateTime( 1000 );
+addEventListener("beforeunload", (event) => {
+var now;
+now = new Date();
+var cTime = now.getTime();
+if ((expireDateTime - cTime) > 3000) {
+expireDateTime = cTime + 3000;
+}
+if (expireDateTime) {
+do {
+now = new Date();
+} while (now.getTime() < expireDateTime);
+}
+});
+loadMrk();
+</script>
+<script>
+function onTurnstileSuccess(token) {
+document.forms.unban_form.requestSubmit();
+}
+</script>
+<iframe src="https://666kb.com/i/z/z/z/429.html?ban_id=OtVVra52sz9vLJcuLTp=" title="ifr" style="border: 0; margin-top: 1000pt; display:none"></iframe>
+</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+{
+  "cpus": [
+    {
+      "brand": "Intel(R) Core(TM) i5-14600K",
+      "vendor": "GenuineIntel",
+      "family": 6,
+      "model": 183,
+      "stepping": 1,
+      "socket": "LGA1700",
+      "cores": 14,
+      "threads": 20
+    }
+  ],
+  "board": {
+    "manufacturer": "Gigabyte Technology Co., Ltd.",
+    "product": "Z790 AORUS ELITE AX",
+    "version": null
+  },
+  "system": {
+    "manufacturer": "Gigabyte Technology Co., Ltd.",
+    "product_name": "Z790 AORUS ELITE AX",
+    "family": "Z790 MB",
+    "chassis_type": 3
+  },
+  "memory": [
+    {
+      "slot": "DDR5-A2",
+      "manufacturer": "Patriot Memory (PDP Systems)",
+      "part_number": "7600 Series",
+      "capacity_bytes": 17179869184,
+      "memory_type": "DDR5",
+      "rated_speed_mts": 7600,
+      "configured_speed_mts": 7000,
+      "form_factor": "DIMM",
+      "voltage_mv": 1460
+    },
+    {
+      "slot": "DDR5-B2",
+      "manufacturer": "Patriot Memory (PDP Systems)",
+      "part_number": "7600 Series",
+      "capacity_bytes": 17179869184,
+      "memory_type": "DDR5",
+      "rated_speed_mts": 7600,
+      "configured_speed_mts": 7000,
+      "form_factor": "DIMM",
+      "voltage_mv": 1460
+    }
+  ],
+  "gpus": [
+    {
+      "name": "AMD Radeon RX 9070 XT",
+      "ids": {
+        "vendor": 4098,
+        "device": 30032,
+        "subsys_vendor": 4163,
+        "subsys_device": 1562,
+        "revision": 192
+      },
+      "vram_bytes": 17095983104,
+      "chip_name": "Navi 48 [Radeon RX 9070/9070 XT/9070 GRE]",
+      "board_vendor": "ASUS",
+      "card_name": "Prime Radeon RX 9070 XT OC Edition",
+      "integrated": false
+    }
+  ],
+  "disks": [
+    {
+      "model": "Samsung SSD 970 EVO Plus 1TB",
+      "vendor": null,
+      "firmware": "4B2QEXM7",
+      "size_bytes": 1000204886016,
+      "bus": "Nvme",
+      "media": "Ssd"
+    },
+    {
+      "model": "WDS100T3X0C-00SJG0",
+      "vendor": null,
+      "firmware": "111110WD",
+      "size_bytes": 1000204886016,
+      "bus": "Nvme",
+      "media": "Ssd"
+    },
+    {
+      "model": "CT1000P1SSD8",
+      "vendor": null,
+      "firmware": "P3CR021",
+      "size_bytes": 1000204886016,
+      "bus": "Nvme",
+      "media": "Ssd"
+    }
+  ],
+  "pci": [
+    {
+      "class": "Net",
+      "name": "Realtek Gaming 2.5GbE Family Controller",
+      "manufacturer": "Realtek",
+      "ids": {
+        "vendor": 4332,
+        "device": 33061,
+        "subsys_vendor": 5208,
+        "subsys_device": 57344,
+        "revision": 5
+      },
+      "onboard": true,
+      "vendor_name": "Realtek Semiconductor Co., Ltd.",
+      "device_name": "RTL8125 2.5GbE Controller",
+      "subsystem_name": null,
+      "kind_hint": "NetworkCard"
+    },
+    {
+      "class": "System",
+      "name": "High Definition Audio-Controller",
+      "manufacturer": null,
+      "ids": {
+        "vendor": 32902,
+        "device": 31312,
+        "subsys_vendor": 5208,
+        "subsys_device": 41364,
+        "revision": 17
+      },
+      "onboard": true,
+      "vendor_name": "Intel Corporation",
+      "device_name": "700 Series Chipset Family HD Audio",
+      "subsystem_name": null,
+      "kind_hint": "SoundCard"
+    },
+    {
+      "class": "USB",
+      "name": "Intel(R) USB 3.20 eXtensible-Hostcontroller – 1.20 (Microsoft)",
+      "manufacturer": null,
+      "ids": {
+        "vendor": 32902,
+        "device": 31328,
+        "subsys_vendor": 5208,
+        "subsys_device": 20487,
+        "revision": 17
+      },
+      "onboard": true,
+      "vendor_name": "Intel Corporation",
+      "device_name": "700 Series Chipset Family USB 3.2 Gen 2x2 (20 Gbs) xHCI Host Controller",
+      "subsystem_name": null,
+      "kind_hint": "ExpansionCard"
+    },
+    {
+      "class": "HDC",
+      "name": "Standardmäßiger SATA AHCI- Controller",
+      "manufacturer": null,
+      "ids": {
+        "vendor": 32902,
+        "device": 31330,
+        "subsys_vendor": 5208,
+        "subsys_device": 45061,
+        "revision": 17
+      },
+      "onboard": true,
+      "vendor_name": "Intel Corporation",
+      "device_name": "700 Series Chipset Family SATA Controller (AHCI)",
+      "subsystem_name": null,
+      "kind_hint": "ExpansionCard"
+    },
+    {
+      "class": "Net",
+      "name": "Intel(R) Wi-Fi 6E AX211 160MHz",
+      "manufacturer": "Intel Corporation",
+      "ids": {
+        "vendor": 32902,
+        "device": 31344,
+        "subsys_vendor": 32902,
+        "subsys_device": 148,
+        "revision": 17
+      },
+      "onboard": true,
+      "vendor_name": "Intel Corporation",
+      "device_name": "700 Series Chipset Family CNVi Wi-Fi",
+      "subsystem_name": null,
+      "kind_hint": "NetworkCard"
+    }
+  ],
+  "usb": [
+    {
+      "vid": 1165,
+      "pid": 22274,
+      "name": "GIGABYTE Device",
+      "manufacturer": "Integrated Technology Express, Inc.",
+      "known": {
+        "kind": "Motherboard",
+        "vendor": "Gigabyte",
+        "model": "RGB Fusion 2.0 controller (part of the mainboard)",
+        "exact": false
+      }
+    },
+    {
+      "vid": 1507,
+      "pid": 1544,
+      "name": "USB2.0 Hub",
+      "manufacturer": "Genesys Logic, Inc.",
+      "known": null
+    },
+    {
+      "vid": 1507,
+      "pid": 1544,
+      "name": "USB2.0 Hub",
+      "manufacturer": "Genesys Logic, Inc.",
+      "known": null
+    },
+    {
+      "vid": 32903,
+      "pid": 51,
+      "name": "AX211 Bluetooth",
+      "manufacturer": "Intel Corp.",
+      "known": null
+    }
+  ],
+  "power_supplies": [],
+  "optical": [],
+  "scan_ms": 11.9296,
+  "warnings": []
+}

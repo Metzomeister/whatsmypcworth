@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+build = "build.rs"
 
 [[bin]]
 name = "WhatsMyPCWorth"
@@ -12,5 +13,30 @@ path = "src/main.rs"
 
 [dependencies]
 wmpcw-model.workspace = true
+wmpcw-engine.workspace = true
+serde_json.workspace = true
 jiff.workspace = true
 log.workspace = true
+# PNG encoding for --screenshot only (shared workspace crate, png feature).
+image.workspace = true
+# GUI stack as verified in research/gui-stack/NOTES.md (section 9): glow renderer, system font fallback for CJK.
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "system_fonts", "accesskit", "clipboard"] }
+egui_extras = { version = "0.38.1", default-features = false, features = ["datepicker"] }
+egui_plot = "0.39.0"
+
+[target.'cfg(windows)'.dependencies]
+# Same version eframe/winit already pull in (no duplicate): Windows UI language, single instance.
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Globalization",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+# Icon, version information and manifest from a hand-written .rc (research/gui-stack/NOTES.md section 7).
+embed-resource = "3.0.12"
+
+[dev-dependencies]
+tempfile.workspace = true

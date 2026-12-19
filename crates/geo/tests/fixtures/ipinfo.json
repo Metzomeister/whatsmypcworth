@@ -1,0 +1,12 @@
+{
+  "ip": "203.0.113.1",
+  "hostname": "customer.REDACTED.isp.starlink.com",
+  "city": "Berlin",
+  "region": "State of Berlin",
+  "country": "DE",
+  "loc": "52.5244,13.4105",
+  "org": "AS14593 Space Exploration Technologies Corporation",
+  "postal": "10119",
+  "timezone": "Europe/Berlin",
+  "readme": "https://ipinfo.io/missingauth"
+}
