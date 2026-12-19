@@ -1,0 +1,20 @@
+# Build output
+/target/
+**/target/
+
+# Research scratch (live probe samples, prototypes) - curated results live in /docs
+/research/
+
+# Local app data / caches created while developing
+/.wmpcw-cache/
+*.log
+
+# Editor / OS
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+
+# Per-agent build directories used during parallel development
+/target-agents/

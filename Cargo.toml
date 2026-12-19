@@ -1,0 +1,84 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/model",
+    "crates/core",
+    "crates/archive",
+    "crates/geo",
+    "crates/hardware",
+    "crates/identify",
+    "crates/engine",
+    "crates/app",
+    "crates/cli",
+    "crates/providers/*",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.88"
+
+[workspace.dependencies]
+# ---- internal crates -------------------------------------------------------------------
+wmpcw-model = { path = "crates/model" }
+wmpcw-core = { path = "crates/core" }
+wmpcw-archive = { path = "crates/archive" }
+wmpcw-geo = { path = "crates/geo" }
+wmpcw-hardware = { path = "crates/hardware" }
+wmpcw-identify = { path = "crates/identify" }
+wmpcw-engine = { path = "crates/engine" }
+wmpcw-provider-geizhals = { path = "crates/providers/geizhals" }
+wmpcw-provider-pricespy = { path = "crates/providers/pricespy" }
+wmpcw-provider-pangoly = { path = "crates/providers/pangoly" }
+wmpcw-provider-kakaku = { path = "crates/providers/kakaku" }
+wmpcw-provider-zol = { path = "crates/providers/zol" }
+wmpcw-provider-pcpartpicker = { path = "crates/providers/pcpartpicker" }
+wmpcw-provider-zbozi = { path = "crates/providers/zbozi" }
+wmpcw-provider-akakce = { path = "crates/providers/akakce" }
+wmpcw-provider-staticice = { path = "crates/providers/staticice" }
+wmpcw-provider-taiwan = { path = "crates/providers/taiwan" }
+wmpcw-provider-enuri = { path = "crates/providers/enuri" }
+wmpcw-provider-canadacomputers = { path = "crates/providers/canadacomputers" }
+wmpcw-provider-alternate = { path = "crates/providers/alternate" }
+
+# ---- shared third-party crates (exact versions are pinned in Cargo.lock) -----------------
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+jiff = { version = "1.1", features = ["serde"] }
+thiserror = "2"
+async-trait = "0.1"
+bytes = "1"
+log = "0.4"
+regex = "1"
+encoding_rs = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "fs"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "gzip", "brotli", "system-proxy", "charset"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
+tempfile = "3"
+
+# Fast, small debug builds: many crates are built often during development.
+[profile.dev]
+opt-level = 0
+debug = false
+
+[profile.dev.package."*"]
+opt-level = 1
+
+# The shipped exe.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+debug = false
+incremental = false
+
+# Optimised but quick to rebuild: for trying the app out while developing.
+[profile.dev-opt]
+inherits = "release"
+lto = "off"
+codegen-units = 16
+incremental = true
+strip = false

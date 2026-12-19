@@ -1,0 +1,39 @@
+[package]
+name = "wmpcw-engine"
+description = "Orchestrates scanning, matching and pricing; talks to the UI through the protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wmpcw-model.workspace = true
+wmpcw-core.workspace = true
+wmpcw-archive.workspace = true
+wmpcw-geo.workspace = true
+wmpcw-hardware.workspace = true
+wmpcw-identify.workspace = true
+wmpcw-provider-geizhals.workspace = true
+wmpcw-provider-pricespy.workspace = true
+wmpcw-provider-pangoly.workspace = true
+wmpcw-provider-kakaku.workspace = true
+wmpcw-provider-zol.workspace = true
+wmpcw-provider-pcpartpicker.workspace = true
+wmpcw-provider-zbozi.workspace = true
+wmpcw-provider-akakce.workspace = true
+wmpcw-provider-staticice.workspace = true
+wmpcw-provider-taiwan.workspace = true
+wmpcw-provider-enuri.workspace = true
+wmpcw-provider-canadacomputers.workspace = true
+wmpcw-provider-alternate.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+log.workspace = true
+tokio.workspace = true
+image.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros"] }
+tempfile.workspace = true

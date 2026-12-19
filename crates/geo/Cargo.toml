@@ -1,0 +1,20 @@
+[package]
+name = "wmpcw-geo"
+description = "Region detection (IP, Windows settings) and currency exchange rates"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wmpcw-model.workspace = true
+wmpcw-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros"] }
+tempfile.workspace = true

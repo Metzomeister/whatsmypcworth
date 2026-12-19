@@ -1,0 +1,25 @@
+[package]
+name = "wmpcw-core"
+description = "HTTP client (cache, politeness, block handling), provider interface and parsing helpers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wmpcw-model.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+jiff.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+bytes.workspace = true
+tokio.workspace = true
+reqwest.workspace = true
+encoding_rs.workspace = true
+regex.workspace = true
+log.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
+tempfile.workspace = true

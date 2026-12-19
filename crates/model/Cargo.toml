@@ -1,0 +1,14 @@
+[package]
+name = "wmpcw-model"
+description = "Shared data model for What's My PC Worth? (no I/O)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde.workspace = true
+jiff.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -1,0 +1,11 @@
+[package]
+name = "wmpcw-identify"
+description = "Turns raw hardware facts into priceable components, search queries and match scores"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wmpcw-model.workspace = true
+regex.workspace = true

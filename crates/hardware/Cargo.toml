@@ -1,0 +1,11 @@
+[package]
+name = "wmpcw-hardware"
+description = "Native hardware scanner (SMBIOS, CPUID, SetupAPI, DXGI, storage IOCTLs)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+wmpcw-model.workspace = true
+log.workspace = true
