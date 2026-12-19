@@ -45,7 +45,8 @@ The details of a part show the cheapest shops, the platforms asked and the price
 ## Download and use
 
 1. Download `WhatsMyPCWorth.exe` from the [releases page](../../releases).
-2. Start it. The executable is not signed, so Windows SmartScreen or an antivirus may ask first.
+2. Start it. The executable is signed with the author's own (self-signed) certificate, which Windows
+   does not know, so SmartScreen or an antivirus may still ask first.
 3. Add the parts software cannot read (power supply, cooler, case fans) with the product search.
 
 ## Command line
