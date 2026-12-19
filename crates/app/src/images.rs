@@ -3,13 +3,18 @@
 use eframe::egui::{self, ColorImage, TextureHandle, TextureOptions};
 use std::borrow::Cow;
 use std::collections::HashMap;
+use std::time::{Duration, Instant};
 use wmpcw_model::{Backend, Command, DecodedImage};
 
 enum Slot {
     Pending,
     Ready(TextureHandle),
-    Failed,
+    /// The load failed at this time; it is tried again after [`RETRY_AFTER`].
+    Failed(Instant),
 }
+
+/// A failed picture is requested again after this time (the network may be back).
+const RETRY_AFTER: Duration = Duration::from_secs(60);
 
 /// Pictures are decoded for the largest slot and shown smaller elsewhere (list, chooser):
 /// mipmaps keep them sharp without shimmering when the GPU shrinks them more than 2x.
@@ -29,7 +34,8 @@ impl Images {
     /// The texture for `url`, asking the backend for it the first time.
     pub fn get(&mut self, url: &str, backend: &dyn Backend, pixels_per_point: f32) -> Option<&TextureHandle> {
         let url = display_url(url);
-        if !self.slots.contains_key(url.as_ref()) {
+        let retry = matches!(self.slots.get(url.as_ref()), Some(Slot::Failed(at)) if at.elapsed() >= RETRY_AFTER);
+        if retry || !self.slots.contains_key(url.as_ref()) {
             let max_px = (LARGEST_SLOT_PT * pixels_per_point.max(1.0)).ceil().clamp(64.0, 512.0) as u32;
             backend.send(Command::LoadImage { url: url.to_string(), max_px });
             self.slots.insert(url.to_string(), Slot::Pending);
@@ -45,11 +51,11 @@ impl Images {
         let slot = match result {
             Ok(img) => match to_color_image(&img) {
                 Some(color) => Slot::Ready(ctx.load_texture(url.clone(), color, PICTURE_TEXTURE)),
-                None => Slot::Failed,
+                None => Slot::Failed(Instant::now()),
             },
             Err(err) => {
                 log::debug!("picture {url} not available: {err}");
-                Slot::Failed
+                Slot::Failed(Instant::now())
             }
         };
         self.slots.insert(url, slot);

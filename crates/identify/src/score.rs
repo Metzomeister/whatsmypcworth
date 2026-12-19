@@ -202,7 +202,7 @@ fn hard_reject(c: &Component, t: &Title) -> bool {
         return true;
     }
     let system = re!(
-        r"\b(gaming[- ]?pc|komplett[- ]?pc|fertig[- ]?pc|desktop[- ]?pc|tower[- ]?pc|mini[- ]?pc|office[- ]?pc|multimedia[- ]?pc|pc[- ]system|pc gamer|gamer[- ]pc|gaming computer|desktop computer|gaming desktop|ordinateur de bureau|speldator|stationär dator|thinkstation|thinkcentre|optiplex|prodesk|elitedesk|all[- ]in[- ]one|barebone|windows ?1[01]|win ?1[01] (home|pro))\b"
+        r"\b(gaming[- ]?pc|komplett[- ]?pc|fertig[- ]?pc|desktop[- ]?pc|tower[- ]?pc|mini[- ]?pc|office[- ]?pc|multimedia[- ]?pc|pc[- ]system|pc gamer|gamer[- ]pc|gaming computer|desktop computer|gaming desktop|ordinateur de bureau|speldator|stationär dator|thinkstation|thinkcentre|optiplex|prodesk|elitedesk|all[- ]in[- ]one|barebone|windows ?1[01] (home|pro|installiert)|(vorinstalliert\w*|inkl\.?)\s+windows ?1[01]|win ?1[01] (home|pro))\b"
     )
     .is_match(low)
         || ["ゲーミングpc", "デスクトップpc", "ゲーミングデスクトップ", "デスクトップパソコン", "整机", "台式机", "台式电脑", "游戏主机"]
@@ -251,7 +251,10 @@ fn hard_reject(c: &Component, t: &Title) -> bool {
             // "Triple Fan", "3 Lüfter" describe the card; a cooler or fan on its own does not.
             let fan_ok =
                 re!(r"\b(triple|dual|twin|two|three|[1-4]\s*x?)[- ]?(fan|fans|lüfter|axial-lüfter)\b").is_match(low);
-            if cooler && !fan_ok {
+            // a GDDR marker means a card that names its cooler, unless it is phrased as a part "for" a card
+            let named_cooler = re!(r"\bgddr\d").is_match(low)
+                && !re!(r"\b(für|for|pour|compatible|kompatibel|passend)\b").is_match(low);
+            if cooler && !fan_ok && !named_cooler {
                 return true;
             }
             // Japanese fan listings: "冷却ファン" (cooling fan), "GPUファン", "交換ファン" ...
@@ -679,8 +682,14 @@ fn board_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
             s -= if BOARD_SERIES.contains(&x.as_str()) { 5 } else { 45 };
         }
     }
+    // an `AX`/`AC`/`WiFi` board is already a Wi-Fi model: feature text such as "WiFi 6E" is no variant
+    let own_wifi = own.iter().any(|x| matches!(x.as_str(), "ax" | "ac" | "wifi" | "wlan"));
+    let mut wifi_hit = false;
     for v in BOARD_VARIANTS {
         if !own.iter().any(|x| x == v) && t.has(v) {
+            if own_wifi && matches!(*v, "wifi" | "wlan" | "bluetooth" | "6e" | "7") {
+                continue;
+            }
             // `7` and `e` only count right after `wifi` / the chipset
             if (*v == "7" || *v == "6e")
                 && !t.low.contains(&format!("wifi {v}"))
@@ -693,6 +702,13 @@ fn board_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
                 if !after_line {
                     continue;
                 }
+            }
+            // "WiFi 6E" / "WiFi 7" is one variant signal, not two
+            if matches!(*v, "wifi" | "wlan" | "6e" | "7") {
+                if wifi_hit {
+                    continue;
+                }
+                wifi_hit = true;
             }
             s -= 45;
         }

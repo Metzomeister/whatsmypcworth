@@ -16,6 +16,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use serde::Serialize;
 use wmpcw_core::ProviderError;
+use wmpcw_core::provider::MAX_HISTORY_LOOKAHEAD_DAYS;
 use wmpcw_model::{Date, HistoryPoint, Money};
 
 use crate::script::json_cents;
@@ -27,6 +28,15 @@ pub const ALL_DAYS: u32 = 9999;
 /// How many days after the end of the series a requested day may lie and still get the last
 /// recorded price (the series ends with yesterday; "today" is not in it yet).
 const MAX_DAYS_AFTER_SERIES: i32 = 2;
+
+/// How many days before a day without a price the nearest earlier priced day may lie.
+const MAX_DAYS_BACK: i32 = 7;
+
+/// A priced run of at most this many days after a long gap may be a lone outlier.
+const OUTLIER_MAX_RUN_DAYS: usize = 3;
+
+/// Minimum number of days without a price before such a run counts as an outlier.
+const OUTLIER_MIN_GAP_DAYS: i32 = 30;
 
 /// Request body of the history endpoint.
 #[derive(Debug, Serialize, PartialEq)]
@@ -65,8 +75,8 @@ pub struct Series {
 /// What the series says about one day.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DayPrice {
-    /// The cheapest price recorded for `date` (which may be up to two days before the day
-    /// asked for when that day is after the end of the series).
+    /// The cheapest price recorded for `date` (which may be some days before or after
+    /// the day asked for when that day has no price of its own).
     Price { date: Date, cents: i64 },
     /// The day lies before the first listing.
     NotYetListed { first_listed: Date, first_cents: Option<i64> },
@@ -100,6 +110,7 @@ pub fn parse_history(body: &str) -> Result<Series, ProviderError> {
     }
     days.sort_by_key(|(d, _)| *d);
     days.dedup_by_key(|(d, _)| *d);
+    drop_lone_outliers(&mut days);
 
     let meta_day =
         |name: &str| meta.and_then(|m| m.get(name)).and_then(serde_json::Value::as_i64).and_then(day_of_seconds);
@@ -139,42 +150,87 @@ impl Series {
 
     /// The price on `date`.
     ///
-    /// * before the first listing -> `NotYetListed` (with the first recorded price when it lies
-    ///   within 31 days of the listing date);
-    /// * a day of the series with a price -> that price; a day without offers -> `NoData`;
-    /// * up to two days after the last day of the series, while the product is still offered
-    ///   -> the last recorded price;
-    /// * anything else -> `NoData`.
+    /// * a day of the series with a price -> that price;
+    /// * a day without a price (null row or gap) -> the nearest earlier priced day at most
+    ///   `MAX_DAYS_BACK` days back, else the first priced day at most
+    ///   `MAX_HISTORY_LOOKAHEAD_DAYS` days after it; the result carries that real day;
+    /// * before the first listing -> the first priced day when it is within the look-ahead,
+    ///   else `NotYetListed` (with the first recorded price when it lies within 31 days of the
+    ///   listing date);
+    /// * up to two days after the last day of the series, while the product is still offered,
+    ///   the same fall-back applies; later days and delisted products -> `NoData`.
     pub fn price_on(&self, date: Date) -> DayPrice {
+        let first_priced = self.days.iter().find_map(|(d, p)| p.map(|p| (*d, p)));
         if let Some(first_listed) = self.first_listed
             && date < first_listed
         {
-            let first_cents = self
-                .days
-                .iter()
-                .find_map(|(d, p)| p.map(|p| (*d, p)))
-                .filter(|(d, _)| (*d - first_listed).get_days().abs() <= 31)
-                .map(|(_, p)| p);
+            if let Some((d, cents)) = first_priced
+                && (d - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS
+            {
+                return DayPrice::Price { date: d, cents };
+            }
+            let first_cents = first_priced.filter(|(d, _)| (*d - first_listed).get_days().abs() <= 31).map(|(_, p)| p);
             return DayPrice::NotYetListed { first_listed, first_cents };
         }
-        let Some(&(last_day, last_price)) = self.days.last() else {
+        let Some(&(last_day, _)) = self.days.last() else {
             return DayPrice::NoData("Geizhals has no price history for this product".into());
         };
-        match self.days.binary_search_by_key(&date, |(d, _)| *d) {
-            Ok(i) => match self.days.get(i) {
-                Some((d, Some(cents))) => DayPrice::Price { date: *d, cents: *cents },
-                _ => DayPrice::NoData(format!("no shop offered the product on Geizhals on {date}")),
-            },
-            Err(_) if date > last_day => {
-                let gap = (date - last_day).get_days();
-                match last_price {
-                    Some(cents) if self.current_best.is_some() && gap <= MAX_DAYS_AFTER_SERIES => {
-                        DayPrice::Price { date: last_day, cents }
-                    }
-                    _ => DayPrice::NoData(format!("Geizhals recorded no price after {last_day}")),
-                }
+        if date > last_day {
+            let gap = (date - last_day).get_days();
+            if self.current_best.is_none() || gap > MAX_DAYS_AFTER_SERIES {
+                return DayPrice::NoData(format!("Geizhals recorded no price after {last_day}"));
             }
-            Err(_) => DayPrice::NoData(format!("Geizhals recorded no price for {date}")),
         }
+        // `at` = number of rows on or before `date`.
+        let at = self.days.partition_point(|(d, _)| *d <= date);
+        let back = self.days[..at]
+            .iter()
+            .rev()
+            .take_while(|(d, _)| (date - *d).get_days() <= MAX_DAYS_BACK)
+            .find_map(|(d, p)| p.map(|p| (*d, p)));
+        if let Some((d, cents)) = back {
+            return DayPrice::Price { date: d, cents };
+        }
+        let ahead = self.days[at..]
+            .iter()
+            .take_while(|(d, _)| (*d - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS)
+            .find_map(|(d, p)| p.map(|p| (*d, p)));
+        match ahead {
+            Some((d, cents)) => DayPrice::Price { date: d, cents },
+            None => DayPrice::NoData(format!("no shop offered the product on Geizhals around {date}")),
+        }
+    }
+}
+
+/// Nulls a short priced run that follows a long gap and sits far from the prices before the
+/// gap (a lone marketplace offer for a product that is no longer sold normally).
+fn drop_lone_outliers(days: &mut [(Date, Option<i64>)]) {
+    let mut last_kept: Option<usize> = None;
+    let mut i = 0;
+    while i < days.len() {
+        if days[i].1.is_none() {
+            i += 1;
+            continue;
+        }
+        let start = i;
+        while i < days.len() && days[i].1.is_some() {
+            i += 1;
+        }
+        let end = i;
+        if let Some(p) = last_kept
+            && end - start <= OUTLIER_MAX_RUN_DAYS
+            && (days[start].0 - days[p].0).get_days() - 1 >= OUTLIER_MIN_GAP_DAYS
+        {
+            let mut reference: Vec<i64> = days[..=p].iter().rev().filter_map(|(_, c)| *c).take(30).collect();
+            reference.sort_unstable();
+            let median = reference[reference.len() / 2];
+            if days[start..end].iter().all(|(_, c)| c.is_some_and(|c| c > 2 * median || c * 2 < median)) {
+                for row in &mut days[start..end] {
+                    row.1 = None;
+                }
+                continue;
+            }
+        }
+        last_kept = Some(end - 1);
     }
 }

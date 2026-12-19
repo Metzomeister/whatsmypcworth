@@ -89,11 +89,11 @@ fn product_page_2026_layout() {
     assert_eq!(first.price.cents, 11_922);
     assert_eq!(first.in_stock, Some(true));
     assert!(first.url.as_deref().unwrap().starts_with("https://geizhals.de/redir/"));
-    // ampel 1 = no claim, ampel 0 = not in stock
+    // ampel 2 = in stock; ampel 1 and 0 (short or long delivery time) make no claim
     assert_eq!(p.offers[4].merchant, "electronis.de");
     assert_eq!(p.offers[4].in_stock, None);
     assert_eq!(p.offers[11].merchant, "Senetic.de");
-    assert_eq!(p.offers[11].in_stock, Some(false));
+    assert_eq!(p.offers[11].in_stock, None);
 
     // Verified numbers: lowest 119.22, mean of the 5 cheapest 120.71.
     let stats = summarize_offers(&p.offers, 5).unwrap();
@@ -168,13 +168,13 @@ fn product_page_live_eu_i5_12400f() {
     assert_eq!(p.offers[29].merchant, "Cyberport Stores Deutschland");
     assert_eq!(p.offers[29].price.cents, 14_790);
     assert_eq!(p.offers.iter().filter(|o| o.in_stock == Some(true)).count(), 17);
-    assert_eq!(p.offers.iter().filter(|o| o.in_stock == Some(false)).count(), 2);
+    assert_eq!(p.offers.iter().filter(|o| o.in_stock == Some(false)).count(), 0);
     assert!(p.offers.iter().all(|o| o.price.currency == Currency::EUR));
     assert!(p.offers.iter().all(|o| o.url.as_deref().is_some_and(|u| u.starts_with("https://geizhals.eu/redir/"))));
     let stats = summarize_offers(&p.offers, 5).unwrap();
     assert_eq!(stats.lowest.cents, 13_905);
     assert_eq!(stats.average.cents, 13_906);
-    assert_eq!(stats.count, 28);
+    assert_eq!(stats.count, 30);
 }
 
 #[test]
@@ -190,9 +190,9 @@ fn product_page_live_at_i5_12400f() {
     assert!(p.offers.iter().all(|o| o.url.as_deref().is_some_and(|u| u.starts_with("https://geizhals.at/redir/"))));
     let stats = summarize_offers(&p.offers, 5).unwrap();
     assert_eq!(stats.lowest.cents, 14_023);
-    // 140.23, 140.23, 140.24, 140.26, 140.60 (four offers marked "not in stock" are left out).
+    // 140.23, 140.23, 140.24, 140.26, 140.60 (four offers with a long delivery time make no stock claim and stay in).
     assert_eq!(stats.average.cents, 14_031);
-    assert_eq!(stats.count, 17);
+    assert_eq!(stats.count, 21);
     // The quote's product address is the slug page on the country's own site.
     let r = site::product_ref(site::AT, &p.id, p.slug_path.as_deref());
     assert_eq!(r.url, "https://geizhals.at/intel-core-i5-12400f-bx8071512400f-a2659495.html");
@@ -214,9 +214,12 @@ fn history_ryzen_5600x_loc_de() {
         series.price_on(date(2019, 3, 1)),
         DayPrice::NotYetListed { first_listed: date(2020, 11, 5), first_cents: Some(29_900) }
     );
-    // 2020-11-09 has no offer (null row).
-    assert!(matches!(series.price_on(date(2020, 11, 9)), DayPrice::NoData(_)));
-    // The series ends 2026-12-18; the next two days get the last price, later days nothing.
+    // 2020-11-09 has no offer (null row): the nearest earlier priced day is used.
+    assert!(matches!(
+        series.price_on(date(2020, 11, 9)),
+        DayPrice::Price { date: d, .. } if d < date(2020, 11, 9) && d >= date(2020, 11, 5)
+    ));
+    // The series ends 2026-12-18; the next two days get the last price, later days (more than two days after the end) nothing.
     assert_eq!(series.price_on(date(2026, 12, 19)), DayPrice::Price { date: date(2026, 12, 18), cents: 14_253 });
     assert!(matches!(series.price_on(date(2026, 12, 25)), DayPrice::NoData(_)));
 }
@@ -226,7 +229,9 @@ fn history_day_boundaries() {
     let series = history::parse_history(&fixture("ph_de_2392524.json")).unwrap();
     // The listing day itself is priced, the day before is not yet listed.
     assert_eq!(series.price_on(date(2020, 11, 5)), DayPrice::Price { date: date(2020, 11, 5), cents: 29_900 });
-    assert!(matches!(series.price_on(date(2020, 11, 4)), DayPrice::NotYetListed { .. }));
+    // The day before the listing takes the first price of that week; weeks earlier it is not yet listed.
+    assert_eq!(series.price_on(date(2020, 11, 4)), DayPrice::Price { date: date(2020, 11, 5), cents: 29_900 });
+    assert!(matches!(series.price_on(date(2020, 10, 20)), DayPrice::NotYetListed { .. }));
     // Leap day and year boundaries are ordinary rows (UTC midnight timestamps).
     assert!(matches!(series.price_on(date(2024, 2, 29)), DayPrice::Price { date: d, .. } if d == date(2024, 2, 29)));
     assert!(matches!(series.price_on(date(2022, 1, 1)), DayPrice::Price { date: d, .. } if d == date(2022, 1, 1)));
@@ -244,8 +249,8 @@ fn history_skips_unreadable_rows() {
     assert_eq!(series.first_listed, Some(date(2021, 6, 17)));
     assert_eq!(series.price_on(date(2021, 6, 17)), DayPrice::Price { date: date(2021, 6, 17), cents: 27_950 });
     assert_eq!(series.price_on(date(2021, 6, 18)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
-    assert!(matches!(series.price_on(date(2021, 6, 19)), DayPrice::NoData(_)));
-    assert!(matches!(series.price_on(date(2021, 6, 20)), DayPrice::NoData(_)));
+    assert_eq!(series.price_on(date(2021, 6, 19)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
+    assert_eq!(series.price_on(date(2021, 6, 20)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
     // No offers today: the days after the series get nothing.
     assert!(matches!(series.price_on(date(2021, 6, 21)), DayPrice::NoData(_)));
     let points = series.compact(Currency::EUR);
@@ -369,4 +374,84 @@ async fn unsupported_country_and_foreign_ids_fail_without_network() {
     assert!(matches!(p.current(Country::DE, &foreign).await, Err(wmpcw_core::ProviderError::NotFound)));
     let bad = wmpcw_model::ProductRef { provider: "geizhals".into(), id: "../x".into(), url: String::new() };
     assert!(matches!(p.price_on(Country::AT, &bad, date(2021, 6, 18)).await, Err(wmpcw_core::ProviderError::NotFound)));
+}
+
+// ---- price_on fall-back and outlier filter -------------------------------------------------
+
+/// A history answer with one row per entry of `rows` (day offset from 2021-06-17, price in EUR).
+fn synthetic_history(rows: &[(i64, Option<f64>)]) -> history::Series {
+    let rows: Vec<String> = rows
+        .iter()
+        .map(|(day, price)| {
+            let ms = 1_623_888_000_000_i64 + day * 86_400_000;
+            match price {
+                Some(p) => format!("[{ms},{p},1]"),
+                None => format!("[{ms},null,0]"),
+            }
+        })
+        .collect();
+    let body = format!(
+        r#"{{"response":[{}],"meta":{{"current_best":null,"first_ts":{}}}}}"#,
+        rows.join(","),
+        1_623_888_000_i64 + rows_first_day(&rows) * 86_400
+    );
+    history::parse_history(&body).unwrap()
+}
+
+fn rows_first_day(rows: &[String]) -> i64 {
+    let ms: i64 = rows[0].trim_start_matches('[').split(',').next().unwrap().parse().unwrap();
+    (ms - 1_623_888_000_000) / 86_400_000
+}
+
+fn day(offset: i64) -> jiff::civil::Date {
+    date(2021, 6, 17).checked_add(jiff::Span::new().days(offset)).unwrap()
+}
+
+#[test]
+fn price_on_falls_back_to_a_nearby_priced_day() {
+    let mut rows = vec![(0, Some(100.0))];
+    rows.extend((1..=9).map(|d| (d, None)));
+    rows.push((10, Some(90.0)));
+    let series = synthetic_history(&rows);
+    // A null day takes the nearest earlier priced day (at most 7 days back) ...
+    assert_eq!(series.price_on(day(3)), DayPrice::Price { date: day(0), cents: 10_000 });
+    assert_eq!(series.price_on(day(7)), DayPrice::Price { date: day(0), cents: 10_000 });
+    // ... else the first priced day at most 7 days later, with its real date.
+    assert_eq!(series.price_on(day(8)), DayPrice::Price { date: day(10), cents: 9_000 });
+    assert_eq!(series.price_on(day(9)), DayPrice::Price { date: day(10), cents: 9_000 });
+}
+
+#[test]
+fn price_on_before_the_listing_takes_a_near_first_price() {
+    let series = synthetic_history(&[(5, Some(50.0)), (6, Some(51.0))]);
+    assert_eq!(series.price_on(day(0)), DayPrice::Price { date: day(5), cents: 5_000 });
+    assert!(matches!(series.price_on(day(-10)), DayPrice::NotYetListed { .. }));
+}
+
+#[test]
+fn price_on_gives_no_data_when_nothing_is_near() {
+    let mut rows = vec![(0, Some(100.0))];
+    rows.extend((1..=20).map(|d| (d, None)));
+    rows.push((21, Some(100.0)));
+    let series = synthetic_history(&rows);
+    assert!(matches!(series.price_on(day(12)), DayPrice::NoData(_)));
+}
+
+#[test]
+fn history_drops_a_lone_price_after_a_long_gap() {
+    let mut rows: Vec<(i64, Option<f64>)> = (0..40).map(|d| (d, Some(100.0))).collect();
+    rows.extend((40..80).map(|d| (d, None)));
+    rows.extend([(80, Some(500.0)), (81, Some(500.0))]);
+    let series = synthetic_history(&rows);
+    assert!(series.days[80..].iter().all(|(_, p)| p.is_none()));
+    assert!(series.compact(Currency::EUR).iter().all(|p| p.lowest.cents == 10_000));
+    // A run of a similar price, or a run longer than three days, is kept.
+    let mut rows: Vec<(i64, Option<f64>)> = (0..40).map(|d| (d, Some(100.0))).collect();
+    rows.extend((40..80).map(|d| (d, None)));
+    rows.extend([(80, Some(110.0)), (81, Some(110.0))]);
+    assert_eq!(synthetic_history(&rows).days[80].1, Some(11_000));
+    let mut rows: Vec<(i64, Option<f64>)> = (0..40).map(|d| (d, Some(100.0))).collect();
+    rows.extend((40..80).map(|d| (d, None)));
+    rows.extend((80..84).map(|d| (d, Some(500.0))));
+    assert_eq!(synthetic_history(&rows).days[80].1, Some(50_000));
 }

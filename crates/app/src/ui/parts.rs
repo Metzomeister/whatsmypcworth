@@ -273,7 +273,7 @@ fn component_card(
                 });
                 ui.add(egui::Label::new(semibold(&component.name, 16.0)).wrap());
                 if !component.summary.is_empty() {
-                    ui.label(weak(ui, &component.summary, 13.0));
+                    ui.label(weak(ui, &i18n::summary_text(lang, &component.summary), 13.0));
                 }
                 if let Some(m) = matched {
                     let title = quote.and_then(|q| q.title.as_deref()).unwrap_or(&m.title);

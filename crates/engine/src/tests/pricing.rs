@@ -693,12 +693,16 @@ async fn history_is_converted_into_the_run_currency() {
     let (_, pp) = share(Mock::new("pangoly", &[("US", "USD")], HistoryDepth::Days(730)).on_history(history));
     let rates = FixedRates::with(&[(Currency::USD, Currency::EUR, 0.9)]);
     let pricer = pricer_with(http(), vec![pp], rates);
-    let h = pricer.history_in(&product, Country::DE, Currency::EUR, None).await.unwrap();
+    let h = pricer.history_in(&product, Country::DE, None, Currency::EUR, None).await.unwrap();
     assert_eq!(h.currency, Currency::EUR);
     assert_eq!(h.points[0].lowest, money(9_000, Currency::EUR));
     let missing = super::mock::product("pangoly", "nope");
     assert!(
-        pricer.history_in(&missing, Country::US, Currency::USD, None).await.unwrap_err().contains("no price history")
+        pricer
+            .history_in(&missing, Country::US, None, Currency::USD, None)
+            .await
+            .unwrap_err()
+            .contains("no price history")
     );
 }
 

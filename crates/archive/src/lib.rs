@@ -179,7 +179,7 @@ impl Wayback {
         let raw = capture.raw_url();
         let url = if self.base == ARCHIVE_BASE { raw } else { raw.replacen(ARCHIVE_BASE, &self.base, 1) };
         // Redirects (a capture that replays a 3xx, the archive's own timestamp redirects) are followed by `Http`.
-        let request = Request::get(url).cache_for(SNAPSHOT_CACHE).timeout(REQUEST_TIMEOUT).retries(1);
+        let request = Request::get(url).cache_for(SNAPSHOT_CACHE).timeout(REQUEST_TIMEOUT).retries(1).allow_status(403);
         let host = base_host(&self.base);
         // A stub or captcha page is what was archived and stays so; only a cached "offline"
         // answer is asked again.
@@ -232,7 +232,7 @@ impl Wayback {
         let ttl = cdx_cache_ttl(to, today);
         let per_address = matches!(how, Match::Prefix { .. });
         let query = cdx_query_url(&self.base, &address, from, to, how);
-        let request = Request::get(query).cache_for(ttl).timeout(REQUEST_TIMEOUT).retries(1);
+        let request = Request::get(query).cache_for(ttl).timeout(REQUEST_TIMEOUT).retries(1).allow_status(403);
         let (_, found) =
             self.send_checked(request, true, |r| parse_cdx(check_cdx_response(r)?, from, to, per_address)).await?;
         Ok(found)

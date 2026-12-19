@@ -32,7 +32,7 @@ use parse::{RawOffer, Tile, currency_marker, is_guid, is_slug, parse_browse, par
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
-use wmpcw_core::provider::MAX_HISTORY_GAP_DAYS;
+use wmpcw_core::provider::{MAX_HISTORY_GAP_DAYS, MAX_HISTORY_LOOKAHEAD_DAYS};
 use wmpcw_core::stats::summarize_offers;
 use wmpcw_core::{HostPolicy, Http, Market, PriceProvider, ProviderError, ProviderInfo, Request, Response};
 use wmpcw_model::{
@@ -258,7 +258,7 @@ impl PriceProvider for Pangoly {
     }
 
     /// The offer table of the product page, summarised by `summarize_offers` (out-of-stock rows
-    /// only count when nothing else is left). A product without any priced offer is `NotFound`.
+    /// only count when nothing else is left). A product without any priced offer is `NoOffers`.
     async fn current(&self, country: Country, product: &ProductRef) -> Result<PriceQuote, ProviderError> {
         let region = region_of(country)?;
         let slug = slug_of(product)?;
@@ -418,7 +418,7 @@ fn quote_from_page(
     today: Date,
 ) -> Result<PriceQuote, ProviderError> {
     let offers: Vec<Offer> = page.offers.into_iter().map(|o| offer(region, o)).collect();
-    let stats = summarize_offers(&offers, MAX_OFFERS).ok_or(ProviderError::NotFound)?;
+    let stats = summarize_offers(&offers, MAX_OFFERS).ok_or(ProviderError::NoOffers)?;
     Ok(PriceQuote {
         product: product.clone(),
         title: page.title,
@@ -436,10 +436,8 @@ fn quote_from_page(
 
 /// The answer for `date` from the daily prices of the chart.
 fn dated_price(region: &Region, product: &ProductRef, days: &[chart::DayPrice], date: Date) -> DatedPrice {
-    if let Some(day) = chart::day_at_or_before(days, date)
-        && (date - day.date).get_days() <= MAX_HISTORY_GAP_DAYS
-    {
-        return DatedPrice::Price(PriceQuote {
+    let quote = |day: &chart::DayPrice| {
+        DatedPrice::Price(PriceQuote {
             product: product.clone(),
             title: None,
             image_url: None,
@@ -451,7 +449,18 @@ fn dated_price(region: &Region, product: &ProductRef, days: &[chart::DayPrice], 
             basis: QuoteBasis::PriceHistory,
             conversion: None,
             platforms: Vec::new(),
-        });
+        })
+    };
+    if let Some(day) = chart::day_at_or_before(days, date)
+        && (date - day.date).get_days() <= MAX_HISTORY_GAP_DAYS
+    {
+        return quote(day);
+    }
+    // Nothing recent enough before the date: a price from the days right after it will do.
+    if let Some(day) = days.iter().find(|d| d.date > date)
+        && (day.date - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS
+    {
+        return quote(day);
     }
     let reason = match days.first() {
         None => "Pangoly has no price history for this product in this region".to_string(),
@@ -511,7 +520,7 @@ mod tests {
         assert_eq!(q.lowest.cents, 8_999);
         let mut page = parse_product(&fixture("product_rm750x_us_head.html")).unwrap();
         page.offers.clear();
-        assert!(matches!(quote_from_page(us(), &ryzen(), page, date(2026, 12, 19)), Err(ProviderError::NotFound)));
+        assert!(matches!(quote_from_page(us(), &ryzen(), page, date(2026, 12, 19)), Err(ProviderError::NoOffers)));
     }
 
     /// Live fixtures fetched 2026-12-19 15:21 (the parts of the live check). The expected numbers
@@ -613,6 +622,11 @@ mod tests {
             "{before:?}"
         );
         assert!(matches!(dated_price(us(), &ryzen(), &[], date(2025, 1, 1)), DatedPrice::NoData { .. }));
+
+        // A few days before the first recorded day the first day is used, with its real date.
+        let near = dated_price(us(), &ryzen(), &days, date(2024, 12, 15));
+        let DatedPrice::Price(q) = near else { panic!("{near:?}") };
+        assert_eq!(q.date, date(2024, 12, 20));
     }
 
     #[test]

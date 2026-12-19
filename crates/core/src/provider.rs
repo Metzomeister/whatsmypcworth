@@ -46,6 +46,10 @@ pub enum ProviderError {
     /// The product or page does not exist (any more).
     #[error("not found")]
     NotFound,
+    /// The product page exists, but no shop offers the product right now (sold out, discontinued).
+    /// The match stays valid; only today's price is missing.
+    #[error("no shop offers it right now")]
+    NoOffers,
     /// The platform cannot do this (no search, no history, country not served).
     #[error("not supported by this platform: {0}")]
     Unsupported(&'static str),
@@ -74,6 +78,10 @@ impl ProviderError {
 /// How many days before the requested day a recorded price may be and still count as
 /// "the price on that day" when a history series is sparse.
 pub const MAX_HISTORY_GAP_DAYS: i32 = 21;
+
+/// When no price is known on or before the requested day, the first price recorded at most this
+/// many days AFTER it is used instead ("a price from that week"). The quote carries the real day.
+pub const MAX_HISTORY_LOOKAHEAD_DAYS: i32 = 7;
 
 /// A price platform.
 ///
@@ -148,6 +156,23 @@ pub fn dated_price_from_history(history: &PriceHistory, date: Date) -> DatedPric
             platforms: Vec::new(),
         });
     }
+    // Nothing on or shortly before the day: take the first price of the following week.
+    let next = history.points.iter().find(|p| p.date > date);
+    if let Some(point) = next.filter(|p| (p.date - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS) {
+        return DatedPrice::Price(PriceQuote {
+            product: history.product.clone(),
+            title: None,
+            image_url: None,
+            date: point.date,
+            lowest: point.lowest,
+            average: None,
+            offer_count: None,
+            offers: Vec::new(),
+            basis: QuoteBasis::PriceHistory,
+            conversion: None,
+            platforms: Vec::new(),
+        });
+    }
     let first_point = history.points.first();
     if let Some(first_listed) = history.first_listed
         && date < first_listed
@@ -207,6 +232,22 @@ mod tests {
             }
             other => panic!("unexpected {other:?}"),
         }
+    }
+
+    #[test]
+    fn a_price_from_the_following_week_is_used() {
+        // 2021-05-27 has nothing before it; the first price is 5 days later.
+        for first_listed in [None, Some(date(2021, 6, 1))] {
+            match dated_price_from_history(&history(first_listed), date(2021, 5, 27)) {
+                DatedPrice::Price(q) => assert_eq!((q.lowest.cents, q.date), (27_900, date(2021, 6, 1))),
+                other => panic!("unexpected {other:?}"),
+            }
+        }
+        // 8 days before the first price is outside the week.
+        assert!(matches!(
+            dated_price_from_history(&history(Some(date(2021, 6, 1))), date(2021, 5, 24)),
+            DatedPrice::NotYetListed { .. }
+        ));
     }
 
     #[test]

@@ -77,7 +77,7 @@ fn header(app: &mut App, ui: &mut Ui, component: &Component, keep: &mut bool, op
             ui.label(widgets::overline(ui, i18n::kind_name(component.kind).get(lang)));
             ui.add(egui::Label::new(semibold(&component.name, 20.0)).wrap());
             if !component.summary.is_empty() {
-                ui.label(weak(ui, &component.summary, 13.5));
+                ui.label(weak(ui, &i18n::summary_text(lang, &component.summary), 13.5));
             }
             if let Some(m) = &matched {
                 let response = ui
@@ -127,12 +127,17 @@ fn price_section(app: &App, ui: &mut Ui, component: &Component, style: NumberSty
             return;
         }
         PriceStatus::NoData { reason } => {
-            ui.label(RichText::new(T::StNoData.get(lang)).size(14.0).color(pal.warning));
+            let today = app.model.context.as_ref().is_none_or(|c| c.date.is_none());
+            let key = if today { T::StNoDataToday } else { T::StNoData };
+            ui.label(RichText::new(key.get(lang)).size(14.0).color(pal.warning));
             ui.label(weak(ui, reason, 13.5));
             return;
         }
         PriceStatus::NoMatch => {
-            ui.label(RichText::new(T::StNoMatchHint.get(lang)).size(14.0).color(pal.warning));
+            let country = app.model.context.as_ref().map(|c| i18n::country_name(lang, &c.region.country).to_string());
+            let text = fill(T::StNoMatch.get(lang), &[("country", country.as_deref().unwrap_or("?"))]);
+            ui.label(RichText::new(text).size(14.0).color(pal.warning));
+            ui.label(weak(ui, T::StNoMatchHint.get(lang), 13.5));
             return;
         }
         PriceStatus::Failed { message } => {
@@ -475,7 +480,9 @@ fn raw_section(ui: &mut Ui, component: &Component, lang: Lang) {
             }
         });
     });
-    key_values(ui, &component.raw, true);
+    let rows: Vec<(String, String)> =
+        component.raw.iter().map(|(k, v)| (i18n::raw_label(lang, k), v.clone())).collect();
+    key_values(ui, &rows, true);
 }
 
 fn key_values(ui: &mut Ui, rows: &[(String, String)], mono: bool) {

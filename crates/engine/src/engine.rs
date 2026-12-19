@@ -695,7 +695,16 @@ impl Engine {
             events.emit(Event::History { component: id, result: Err("the region is not known yet".into()) });
             return;
         };
-        let pinned = self.find(&id).and_then(|c| self.state.pin(&c.id.0, &c.name)).map(|p| p.product.product.clone());
+        let pin = self.find(&id).and_then(|c| self.state.pin(&c.id.0, &c.name));
+        // The chart comes from the market the shown price came from: the pin's market, or the
+        // market a fallback price was converted from.
+        let market = match pin {
+            Some(p) => p.country,
+            None => {
+                self.last.get(&id).and_then(|p| p.quote()).and_then(|q| q.conversion.as_ref()).map(|c| c.source_country)
+            }
+        };
+        let pinned = pin.map(|p| p.product.product.clone());
         let product = pinned.or_else(|| self.last.get(&id).and_then(|p| p.matched.as_ref()).map(|m| m.product.clone()));
         let Some(product) = product else {
             events.emit(Event::History {
@@ -707,7 +716,7 @@ impl Engine {
         let pricer = self.pricer.clone();
         let date = self.date;
         tokio::spawn(async move {
-            let result = pricer.history_in(&product, region.country, region.country.currency(), date).await;
+            let result = pricer.history_in(&product, region.country, market, region.country.currency(), date).await;
             events.emit(Event::History { component: id, result });
         });
     }

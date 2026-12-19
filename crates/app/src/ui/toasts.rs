@@ -43,10 +43,20 @@ fn text(notice: &Notice, lang: Lang) -> String {
     let key = match notice.key.as_str() {
         "pin-url-unknown" => Some(T::NoticePinUrlUnknown),
         "cache-cleared" => Some(T::NoticeCacheCleared),
-        "platform-blocked" | "blocked" => Some(T::NoticeBlocked),
+        "platform-blocked" | "blocked" | "provider-blocked" => Some(T::NoticeBlocked),
+        "manual-empty" => Some(T::NoticeManualEmpty),
+        "state-save-failed" => Some(T::NoticeSaveFailed),
+        "cache-clear-failed" => Some(T::NoticeCacheFailed),
         _ => None,
     };
     match key {
+        // The failures carry the technical reason after the first colon: keep it.
+        Some(k) if matches!(notice.key.as_str(), "state-save-failed" | "cache-clear-failed") => {
+            match notice.message.split_once(": ") {
+                Some((_, detail)) => format!("{}: {detail}", k.get(lang)),
+                None => k.get(lang).to_string(),
+            }
+        }
         Some(k) => k.get(lang).to_string(),
         None => notice.message.clone(),
     }

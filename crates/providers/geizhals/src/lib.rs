@@ -9,7 +9,7 @@
 //! * **current** - the product page: an inline JavaScript object with title, part number,
 //!   pictures, `lowPrice`, `offerCount` and up to 30 offers.
 //! * **history / price_on** - `POST /api/gh0/price_history`: one price per day (the cheapest
-//!   offer) since the product was first listed. `price_on` reads the exact day.
+//!   offer) since the product was first listed. `price_on` reads the exact day, else a priced day within a week.
 //!
 //! Each market has its own site and merchant region: DE -> `geizhals.de` (`loc=de`), AT ->
 //! `geizhals.at` (`loc=at`), the other euro countries -> `geizhals.eu` (`loc=eu`). Product ids
@@ -179,7 +179,7 @@ impl PriceProvider for Geizhals {
         let page = page::parse_product_page(&response.text(), &served_id)?;
         let Some(stats) = summarize_offers(&page.offers, KEEP_OFFERS) else {
             log::debug!("geizhals: product {} has no current offers on {}", reference.id, site.host);
-            return Err(ProviderError::NotFound);
+            return Err(ProviderError::NoOffers);
         };
         let product = site::product_ref(site, &page.id, page.slug_path.as_deref());
         Ok(PriceQuote {
@@ -213,7 +213,7 @@ impl PriceProvider for Geizhals {
 
     /// The cheapest price of the country's merchant region on exactly `date`, from the daily
     /// series (same request as [`PriceProvider::history`]). Before the first listing it is
-    /// `NotYetListed`; a day on which no shop offered the product is `NoData`. There is no
+    /// `NotYetListed`; a day without a price takes a priced day within a week (its real date is reported), else `NoData`. There is no
     /// web-archive fallback here: the platform history is complete and daily.
     async fn price_on(&self, country: Country, product: &ProductRef, date: Date) -> Result<DatedPrice, ProviderError> {
         let site = Self::site(country)?;

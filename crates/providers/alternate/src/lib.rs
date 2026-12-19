@@ -183,9 +183,9 @@ fn quote_from_page(
     url: &str,
     date: Date,
 ) -> Result<PriceQuote, ProviderError> {
-    // A page for a product that is listed but has no price (retired items) is "not found", not a
-    // broken page.
-    let price: Money = page.price.ok_or(ProviderError::NotFound)?;
+    // A page for a product that is listed but has no price (retired items) is "no offers": the
+    // page exists, so the saved match stays.
+    let price: Money = page.price.ok_or(ProviderError::NoOffers)?;
     if price.currency != Currency::EUR {
         return Err(ProviderError::parse(format!("offer price is in {}, not EUR", price.currency.code())));
     }
@@ -448,7 +448,7 @@ mod tests {
             url: None,
         };
         let product = ProductRef { provider: "alternate".into(), id: "1".into(), url: String::new() };
-        assert!(matches!(quote_from_page(&page, &product, DE, "u", date(2026, 12, 19)), Err(ProviderError::NotFound)));
+        assert!(matches!(quote_from_page(&page, &product, DE, "u", date(2026, 12, 19)), Err(ProviderError::NoOffers)));
     }
 
     #[tokio::test]

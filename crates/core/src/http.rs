@@ -1064,7 +1064,9 @@ pub(crate) fn has_challenge_marker(body: &[u8]) -> bool {
     let mut rest = head;
     while let Some(i) = find(rest, PLATFORM) {
         let after = rest.get(i + PLATFORM.len()..).unwrap_or(&[]);
-        if !after.starts_with(b"scripts/") {
+        let passive = after.starts_with(b"scripts/")
+            || (after.len() > 4 && after.starts_with(b"h/") && after[3] == b'/' && after[4..].starts_with(b"scripts/"));
+        if !passive {
             return true;
         }
         rest = after;
@@ -1304,6 +1306,9 @@ mod tests {
         assert!(has_challenge_marker(b"<div class=\"g-recaptcha\"></div>"));
         assert!(has_challenge_marker(b"<script src=\"/cdn-cgi/challenge-platform/h/g/orchestrate/chl_page/v1\">"));
         assert!(!has_challenge_marker(b"<script>var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js'</script>"));
+        assert!(!has_challenge_marker(
+            b"<script src='/cdn-cgi/challenge-platform/h/b/scripts/jsd/abc/main.js'></script>"
+        ));
         assert!(has_challenge_marker(b"<H1>Access Denied</H1> https://errors.edgesuite.net/18.1"));
         assert!(!has_challenge_marker(b"<H1>Access Denied</H1> please log in"));
     }

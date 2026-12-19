@@ -90,7 +90,8 @@ pub(super) fn show(app: &mut App, ctx: &egui::Context, mut chooser: Chooser) -> 
         Frame::new().fill(pal.bg).corner_radius(CornerRadius::same(10)).inner_margin(Margin::same(6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ScrollArea::vertical().max_height(list_height).auto_shrink([false, true]).show(ui, |ui| match &search {
-                None | Some(SearchState::Pending { .. }) => {
+                None => message_row(ui, T::SearchEnterName.get(lang), false),
+                Some(SearchState::Pending { .. }) => {
                     message_row(ui, T::Searching.get(lang), true);
                 }
                 Some(SearchState::Done { result: Err(err), .. }) => {

@@ -122,6 +122,7 @@ texts! {
     HintMissingMany => "{n} parts without a price", "{n} Teile ohne Preis";
     HintTypicalIncomplete => "Typical price incomplete", "Üblicher Preis unvollständig";
     NoPricesYet => "No prices yet", "Noch keine Preise";
+    NoPricesForDay => "No price was found for this day", "Für diesen Tag wurde kein Preis gefunden";
     // ---- list
     Parts => "Parts", "Bauteile";
     ScannedIn => "detected in {ms} ms", "erkannt in {ms} ms";
@@ -184,6 +185,7 @@ texts! {
     Search => "Search", "Suchen";
     SearchHint => "Product name or part number", "Produktname oder Teilenummer";
     Searching => "Searching…", "Suche…";
+    SearchEnterName => "Enter a name and press Search.", "Gib einen Namen ein und klicke auf Suchen.";
     NoResults => "Nothing found. Try fewer or other words.", "Nichts gefunden. Versuche weniger oder andere Wörter.";
     SearchFailed => "The search failed", "Die Suche ist fehlgeschlagen";
     UseThis => "Use this", "Übernehmen";
@@ -240,6 +242,9 @@ texts! {
     NoticeCacheCleared => "Downloaded data was deleted.", "Heruntergeladene Daten wurden gelöscht.";
     NoticeBlocked => "A price platform refused requests and is paused for a while.",
         "Ein Preisportal hat Anfragen abgelehnt und wird eine Weile pausiert.";
+    NoticeManualEmpty => "Type the name of the part to add it.", "Gib den Namen des Teils ein, um es hinzuzufügen.";
+    NoticeSaveFailed => "Cannot save your changes", "Deine Änderungen konnten nicht gespeichert werden";
+    NoticeCacheFailed => "Cannot clear the cache", "Der Zwischenspeicher konnte nicht geleert werden";
     Dismiss => "Dismiss", "Ausblenden";
     // ---- component kinds
     KindCpu => "Processor", "Prozessor";
@@ -470,6 +475,84 @@ pub fn join_list(lang: Lang, items: &[&str]) -> String {
     }
 }
 
+/// Fixed phrases of the identification (English) and their German texts.
+const SUMMARY_DE: &[(&str, &str)] = &[
+    ("Entered by hand", "Von Hand eingegeben"),
+    ("Only the board code is known", "Nur der Platinencode ist bekannt"),
+    ("The firmware does not name the mainboard model", "Die Firmware nennt das Mainboard-Modell nicht"),
+    (
+        "Mainboard of a pre-built system, not sold separately",
+        "Mainboard eines Komplettsystems, nicht einzeln erhältlich",
+    ),
+    ("Recognised by its USB id", "Über die USB-Kennung erkannt"),
+    (
+        "Only the product family is known; pick the exact model to price it",
+        "Nur die Produktfamilie ist bekannt; wähle das genaue Modell, um einen Preis zu finden",
+    ),
+    ("Integrated graphics, part of the processor", "Integrierte Grafik, Teil des Prozessors"),
+    ("Graphics model not recognised", "Grafikmodell nicht erkannt"),
+    ("laptop graphics, not sold separately", "Notebook-Grafik, nicht einzeln erhältlich"),
+    ("driver reports only the model family", "Treiber meldet nur die Modellfamilie"),
+    ("no graphics driver installed", "kein Grafiktreiber installiert"),
+    ("soldered laptop processor, not sold separately", "aufgelöteter Notebook-Prozessor, nicht einzeln erhältlich"),
+    ("soldered memory, not sold separately", "aufgelöteter Arbeitsspeicher, nicht einzeln erhältlich"),
+    ("brand and part number unknown", "Marke und Teilenummer unbekannt"),
+    ("Network card", "Netzwerkkarte"),
+    ("Sound card", "Soundkarte"),
+    ("Add-in card", "Steckkarte"),
+    ("Add-in device", "Zusatzgerät"),
+    ("exact retail product unknown", "genaues Handelsprodukt unbekannt"),
+];
+
+/// Translates one part of a summary; `None` when it is not known (it is then shown as it is).
+fn summary_part_de(part: &str) -> Option<String> {
+    if let Some((_, de)) = SUMMARY_DE.iter().find(|(en, _)| *en == part) {
+        return Some((*de).to_string());
+    }
+    let count =
+        |suffix: &str| part.strip_suffix(suffix).filter(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
+    if let Some(n) = count(" cores") {
+        return Some(format!("{n} Kerne"));
+    }
+    if let Some(n) = count(" threads") {
+        return Some(format!("{n} Threads"));
+    }
+    if let Some(n) = count(" kits") {
+        return Some(format!("{n} Kits"));
+    }
+    if let Some(cs) = part.strip_prefix("Chipset ") {
+        return Some(format!("Chipsatz {cs}"));
+    }
+    if let Some(p) = part.strip_suffix(" OEM card, not sold separately") {
+        return Some(format!("{p}-OEM-Karte, nicht einzeln erhältlich"));
+    }
+    if let Some(x) = part.strip_prefix("Mainboard of the ").and_then(|r| r.strip_suffix(", not sold separately")) {
+        return Some(format!("Mainboard des Systems {x}, nicht einzeln erhältlich"));
+    }
+    None
+}
+
+/// The one-line summary of a part (the identification writes it in English) in the UI language.
+/// Parts are separated by ` · `; unknown parts, model names and numbers stay as they are.
+pub fn summary_text(lang: Lang, summary: &str) -> String {
+    match lang {
+        Lang::En => summary.to_string(),
+        Lang::De => summary
+            .split(" · ")
+            .map(|part| summary_part_de(part).unwrap_or_else(|| part.to_string()))
+            .collect::<Vec<_>>()
+            .join(" · "),
+    }
+}
+
+/// The label of a detected raw value in the UI language.
+pub fn raw_label(lang: Lang, key: &str) -> String {
+    match (lang, key) {
+        (Lang::De, "Entered text") => "Eingegebener Text".to_string(),
+        _ => key.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -498,6 +581,15 @@ mod tests {
         assert_eq!(fill("a {x} b", &[]), "a {x} b");
         assert_eq!(fill("open { brace", &[]), "open { brace");
         assert_eq!(fill("Größe {n} €", &[("n", "5")]), "Größe 5 €");
+    }
+
+    #[test]
+    fn summaries_are_translated_part_by_part() {
+        assert_eq!(summary_text(Lang::De, "Entered by hand"), "Von Hand eingegeben");
+        assert_eq!(summary_text(Lang::De, "6 cores · 12 threads · AM5"), "6 Kerne · 12 Threads · AM5");
+        assert_eq!(summary_text(Lang::En, "6 cores · 12 threads"), "6 cores · 12 threads");
+        assert_eq!(summary_text(Lang::De, "2 x 16 GB · DDR5"), "2 x 16 GB · DDR5");
+        assert_eq!(raw_label(Lang::De, "Entered text"), "Eingegebener Text");
     }
 
     #[test]

@@ -151,13 +151,12 @@ fn parse_offer(item: &serde_json::Value, currency: Currency) -> Option<Offer> {
     Some(Offer { merchant, price: Money::new(cents, currency), url, in_stock: availability(item.get("ampel")) })
 }
 
-/// The availability light of an offer: 2 = in stock at the shop (green), 1 = deliverable at
-/// short notice (yellow; not claimed either way), 0 = not in stock (long delivery time or
-/// "nicht lagernd").
+/// The availability light of an offer: 2 = in stock at the shop (green). 1 = deliverable at
+/// short notice (yellow) and 0 = not in stock but orderable with a delivery time make no claim
+/// (`None`): the data has no clear "not available" marker, so `Some(false)` is never reported.
 fn availability(ampel: Option<&serde_json::Value>) -> Option<bool> {
     match ampel.and_then(serde_json::Value::as_i64) {
         Some(2) => Some(true),
-        Some(0) => Some(false),
         _ => None,
     }
 }

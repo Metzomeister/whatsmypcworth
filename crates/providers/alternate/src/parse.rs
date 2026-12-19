@@ -193,7 +193,12 @@ pub(crate) fn parse_product(html: &str, base: &str) -> Result<PageProduct, Provi
                 (Some(_), None) => return Err(ProviderError::parse("offer has a price but no valid priceCurrency")),
                 _ => None,
             };
-            let in_stock = o.get("availability").and_then(scalar).and_then(|a| availability(&a));
+            let mut in_stock = o.get("availability").and_then(scalar).and_then(|a| availability(&a));
+            // "Nicht lagernd, ab Bestellung verfügbar" is marked OutOfStock in the data although the
+            // article can still be ordered: with a cart button it is not "sold out".
+            if in_stock == Some(false) && html.contains("In den Warenkorb") {
+                in_stock = None;
+            }
             let merchant = o
                 .get("seller")
                 .and_then(|s| s.get("name").and_then(scalar))
@@ -481,6 +486,15 @@ mod tests {
             Some("https://www.alternate.de/p/600x600/2/5/WD_Blue_1_TB__Festplatte@@1891752.jpg")
         );
         assert_eq!(p.url.as_deref(), Some("https://www.alternate.de/WD/Blue-1-TB-Festplatte/html/product/1891752"));
+    }
+
+    #[test]
+    fn out_of_stock_with_cart_button_is_still_orderable() {
+        let html = fixture("product_wd_blue_outofstock.html");
+        let with_button = html.replace("</body>", "<button>In den Warenkorb</button></body>");
+        assert_ne!(html, with_button, "fixture has a body end tag");
+        let p = parse_product(&with_button, DE).expect("page");
+        assert_eq!(p.in_stock, None);
     }
 
     #[test]

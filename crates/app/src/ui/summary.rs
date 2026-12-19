@@ -60,7 +60,13 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
                     });
                 } else {
                     ui.label(bold("—", 48.0).color(pal.text_faint));
-                    let text = if have_context { T::NoPricesYet } else { T::WaitingForStart };
+                    let text = if !have_context {
+                        T::WaitingForStart
+                    } else if busy || totals.pending {
+                        T::NoPricesYet
+                    } else {
+                        T::NoPricesForDay
+                    };
                     ui.label(RichText::new(text.get(lang)).size(13.5).color(pal.text_weak));
                 }
                 if let Some(diff) = difference {

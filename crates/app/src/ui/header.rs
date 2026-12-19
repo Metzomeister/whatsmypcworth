@@ -168,7 +168,7 @@ fn country_control(app: &mut App, ui: &mut Ui) {
         ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
             let mut countries: Vec<(Country, String)> =
                 Country::all().map(|c| (c, i18n::country_name(lang, &c).to_string())).collect();
-            countries.sort_by(|a, b| a.1.cmp(&b.1));
+            countries.sort_by_cached_key(|(_, name)| sort_key(name));
             for (country, label) in countries {
                 if !filter.is_empty()
                     && !label.to_lowercase().contains(&filter)
@@ -199,6 +199,20 @@ fn country_control(app: &mut App, ui: &mut Ui) {
             ui.close();
         }
     });
+}
+
+/// Sort key of a country name: umlauts count as their base letter (so "Österreich" sorts under O).
+fn sort_key(name: &str) -> String {
+    name.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'ä' => 'a',
+            'ö' => 'o',
+            'ü' => 'u',
+            'é' | 'è' => 'e',
+            c => c,
+        })
+        .collect()
 }
 
 fn date_control(app: &mut App, ui: &mut Ui) {
@@ -301,4 +315,16 @@ fn menu(app: &mut App, ui: &mut Ui) {
             ui.close();
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sort_key;
+
+    #[test]
+    fn umlauts_sort_as_their_base_letter() {
+        let mut names = vec!["Zypern", "Österreich", "Norwegen", "Polen", "Ägypten"];
+        names.sort_by_key(|n| sort_key(n));
+        assert_eq!(names, ["Ägypten", "Norwegen", "Österreich", "Polen", "Zypern"]);
+    }
 }

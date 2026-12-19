@@ -65,6 +65,9 @@ fn board_twins_are_other_products() {
             ("GIGABYTE Z790 AORUS Elite AX", true),
             ("GIGABYTE Z790 AORUS ELITE AX Rev. 1.0, Mainboard, ATX, DDR5", true),
             ("Gigabyte Z790 Aorus Elite AX DDR5 ATX motherboard - Intel Z790", true),
+            ("GIGABYTE Z790 AORUS Elite AX (LGA 1700/ Intel Z790/ ATX/ DDR5/ WiFi 6E/ 2.5GbE LAN) Motherboard", true),
+            ("GIGABYTE Z790 AORUS Elite AX WiFi 7 Bluetooth Mainboard", true),
+            ("GIGABYTE Z790 AORUS Elite AX Mainboard, supports Windows 11 ready", true),
             ("GIGABYTE Z790 AORUS Elite AX DDR4", false),
             ("GIGABYTE Z790 AORUS ELITE AX DDR4 (rev. 1.0), Mainboard", false),
             ("GIGABYTE Z790 AORUS Elite AX-W", false),
@@ -223,4 +226,24 @@ fn series_query_for_drives() {
     let last = search_plan(&crucial).pop().unwrap_or_else(|| panic!("no queries"));
     assert_eq!((last.text.as_str(), last.kind), ("Crucial P1 1TB", QueryKind::Model));
     check(&crucial, &[("Crucial P1 1TB, SSD", true), ("Crucial P3 1TB, SSD", false), ("Crucial P1 500GB", false)]);
+}
+
+/// A card title that names its cooler is still the card; a replacement cooler "for" a card is not.
+#[test]
+fn gpu_title_with_cooler_word() {
+    use wmpcw_identify::manual_component;
+    use wmpcw_model::ComponentId;
+    let c = manual_component(ComponentId::new("g"), ComponentKind::Gpu, "ZOTAC GeForce RTX 3060 Twin Edge", 1);
+    assert!(score(&c, "ZOTAC RTX 3060 Twin Edge 12GB GDDR6 IceStorm 2.0 Cooler", None) > 0);
+    assert_eq!(score(&c, "Accelero Xtreme IV Kühler für ZOTAC RTX 3060 Twin Edge 12GB GDDR6", None), 0);
+}
+
+/// "Windows 11 ready" on a component listing is no complete system.
+#[test]
+fn windows_ready_is_not_a_system() {
+    use wmpcw_identify::manual_component;
+    use wmpcw_model::ComponentId;
+    let c = manual_component(ComponentId::new("c"), ComponentKind::Cpu, "Intel Core i5-12400F", 1);
+    assert!(score(&c, "Intel Core i5-12400F Prozessor Windows 11 ready", None) > 0);
+    assert_eq!(score(&c, "Intel Core i5-12400F Gaming PC Windows 11 Home", None), 0);
 }

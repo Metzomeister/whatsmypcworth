@@ -156,6 +156,13 @@ impl Model {
             }
             Event::Pricing { generation, component, pricing } => {
                 if self.context.as_ref().is_some_and(|c| c.generation == generation) {
+                    // Another product (re-pinned or matched again): its chart is another one.
+                    let key = |p: &ComponentPricing| {
+                        p.matched.as_ref().map(|m| (m.product.provider.clone(), m.product.id.clone()))
+                    };
+                    if self.pricing.get(&component).map(key) != Some(key(&pricing)) {
+                        self.history.remove(&component);
+                    }
                     self.pricing.insert(component, pricing);
                 }
             }
@@ -528,6 +535,29 @@ mod tests {
         m.history.insert(id.clone(), HistoryState::Loading);
         m.apply(Event::History { component: id.clone(), result: Ok(history) });
         assert!(matches!(m.history.get(&id), Some(HistoryState::Ready { .. })));
+    }
+
+    #[test]
+    fn a_new_product_drops_the_old_history() {
+        let mut m = Model::default();
+        let id = ComponentId::new("a");
+        m.apply(Event::Context(context(1, None)));
+        let with = |pid: &str| ComponentPricing {
+            matched: Some(wmpcw_model::MatchedProduct {
+                product: ProductRef { provider: "p".into(), id: pid.into(), url: String::new() },
+                title: String::new(),
+                image_url: None,
+                score: 100,
+                pinned: false,
+            }),
+            state: PriceState::Idle,
+        };
+        m.apply(pricing(1, "a", with("1")));
+        m.history.insert(id.clone(), HistoryState::Loading);
+        m.apply(pricing(1, "a", with("1")));
+        assert!(m.history.contains_key(&id), "same product: keep the chart");
+        m.apply(pricing(1, "a", with("2")));
+        assert!(!m.history.contains_key(&id), "another product: the chart is dropped");
     }
 
     #[test]

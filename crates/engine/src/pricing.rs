@@ -424,6 +424,13 @@ impl Pricer {
                     None => Outcome::NoMatch,
                 }
             }
+            ProviderError::NoOffers => match matched {
+                // The page is there and the match is right: keep it, only today's price is missing.
+                Some(m) => {
+                    Outcome::NoData { matched: Some(m), reason: format!("{}: no shop offers it right now", info.name) }
+                }
+                None => Outcome::NoMatch,
+            },
             other => {
                 log::warn!("{} ({}): {other}", info.id, job.component.id);
                 Outcome::Error { matched, message: format!("{}: {other}", info.name) }
@@ -572,6 +579,7 @@ impl Pricer {
         &self,
         product: &wmpcw_model::ProductRef,
         country: Country,
+        market: Option<Country>,
         currency: Currency,
         day: Option<Date>,
     ) -> Result<PriceHistory, String> {
@@ -579,7 +587,11 @@ impl Pricer {
             .registry
             .by_id(&product.provider)
             .ok_or_else(|| format!("unknown price platform {}", product.provider))?;
-        let market = self.registry.market_for(provider.as_ref(), country);
+        // The market the shown price came from, when the platform serves it; else the usual one.
+        let market = match market {
+            Some(m) if provider.currency(m).is_some() => m,
+            _ => self.registry.market_for(provider.as_ref(), country),
+        };
         let mut history = provider.history(market, product).await.map_err(|e| match e {
             ProviderError::Unsupported(_) => format!("{} keeps no price history", provider.info().name),
             other => format!("{}: {other}", provider.info().name),

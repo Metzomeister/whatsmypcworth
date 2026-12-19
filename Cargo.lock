@@ -4200,7 +4200,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 
 [[package]]
 name = "whats-my-pc-worth"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "eframe",
  "egui_extras",
@@ -4530,7 +4530,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-archive"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "log",
@@ -4546,7 +4546,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "log",
@@ -4563,7 +4563,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "bytes",
@@ -4583,7 +4583,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-engine"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "image",
@@ -4617,7 +4617,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-geo"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "log",
@@ -4634,7 +4634,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-hardware"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jep106",
  "log",
@@ -4646,7 +4646,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-identify"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "regex",
  "serde_json",
@@ -4655,7 +4655,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-model"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "jiff",
  "serde",
@@ -4664,7 +4664,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-akakce"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4680,7 +4680,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-alternate"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4696,7 +4696,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-canadacomputers"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4712,7 +4712,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-enuri"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4728,7 +4728,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-geizhals"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4744,7 +4744,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-kakaku"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "encoding_rs",
@@ -4762,7 +4762,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-pangoly"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4778,7 +4778,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-pcpartpicker"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4795,7 +4795,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-pricespy"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4811,7 +4811,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-staticice"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4828,7 +4828,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-taiwan"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4844,7 +4844,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-zbozi"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "jiff",
@@ -4860,7 +4860,7 @@ dependencies = [
 
 [[package]]
 name = "wmpcw-provider-zol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "async-trait",
  "encoding_rs",
