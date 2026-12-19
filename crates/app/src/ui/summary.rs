@@ -16,8 +16,20 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
     let have_context = app.model.context.is_some();
     let (platforms, references) = match &app.model.context {
         Some(c) => {
-            let own: Vec<&str> = c.providers.iter().filter(|p| !p.fallback).map(|p| p.name.as_str()).collect();
-            let refs: Vec<&str> = c.providers.iter().filter(|p| p.fallback).map(|p| p.name.as_str()).collect();
+            // Once prices are in, name only the platforms that actually delivered one; a past day is
+            // often answered by a single platform, and listing the others would be wrong.
+            let mut used: Vec<&str> = Vec::new();
+            for pricing in app.model.pricing.values() {
+                if let Some(q) = pricing.quote() {
+                    used.push(q.product.provider.as_str());
+                    used.extend(q.platforms.iter().map(|p| p.product.provider.as_str()));
+                }
+            }
+            let delivered = |id: &str| used.is_empty() || used.contains(&id);
+            let own: Vec<&str> =
+                c.providers.iter().filter(|p| !p.fallback && delivered(&p.id)).map(|p| p.name.as_str()).collect();
+            let refs: Vec<&str> =
+                c.providers.iter().filter(|p| p.fallback && delivered(&p.id)).map(|p| p.name.as_str()).collect();
             let own_text = i18n::join_list(lang, &own);
             let refs_text = (!refs.is_empty())
                 .then(|| fill(T::ReferenceMarkets.get(lang), &[("platforms", &i18n::join_list(lang, &refs))]));
@@ -27,6 +39,7 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
     };
     let summary = app.summary();
     let totals = summary.totals.clone();
+    let has_typical = totals.average != totals.lowest;
     let hints = summary.hints.clone();
     let difference = summary.difference;
     let pal = palette(ui);
@@ -51,11 +64,15 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 6.0;
                         ui.label(RichText::new(T::Cheapest.get(lang)).size(13.5).color(pal.text_weak));
-                        ui.label(RichText::new("·").size(13.5).color(pal.text_faint));
-                        ui.label(RichText::new(T::Typical.get(lang)).size(13.5).color(pal.text_weak));
-                        let typical = ui.label(semibold(totals.average.format(style), 13.5).color(pal.text));
-                        if totals.average_incomplete {
-                            typical.on_hover_text(T::TypicalIncompleteHint.get(lang));
+                        // Without a single typical price (price histories only record the cheapest)
+                        // the "typical" total would just repeat the cheapest one.
+                        if has_typical {
+                            ui.label(RichText::new("·").size(13.5).color(pal.text_faint));
+                            ui.label(RichText::new(T::Typical.get(lang)).size(13.5).color(pal.text_weak));
+                            let typical = ui.label(semibold(totals.average.format(style), 13.5).color(pal.text));
+                            if totals.average_incomplete {
+                                typical.on_hover_text(T::TypicalIncompleteHint.get(lang));
+                            }
                         }
                     });
                 } else {
@@ -143,7 +160,7 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
             };
             chips.push((Glyph::Warning, text, true, None));
         }
-        if totals.average_incomplete && totals.priced > 0 {
+        if totals.average_incomplete && totals.priced > 0 && has_typical {
             let tip = Some(T::TypicalIncompleteHint.get(lang));
             chips.push((Glyph::Info, T::HintTypicalIncomplete.get(lang).to_string(), false, tip));
         }

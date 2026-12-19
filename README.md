@@ -12,13 +12,18 @@
 A native Windows app, written in Rust, that reads the hardware of your PC and tells you what the
 same parts cost today, or what they cost on any day in the past.
 
-| Today | 18 June 2021 |
+| Today | The same PC on 18 June 2025 |
 |---|---|
-| ![All parts with today's prices](docs/assets/screenshot-today.png) | ![The same PC priced for a past day](docs/assets/screenshot-2021.png) |
+| ![All parts with today's prices](docs/assets/shot-today.png) | ![The same PC priced for 18 June 2025](docs/assets/shot-2025-06-18.png) |
+
+Go back further and parts that were not on sale yet say so, with the day they were first listed.
+On 18 June 2021 only the three drives of this PC existed:
+
+![The same PC priced for 18 June 2021: four parts were not on sale yet](docs/assets/shot-2021-06-18.png)
 
 The details of a part show the cheapest shops, the platforms asked and the price history:
 
-![Details of one part: offers, platforms and price history](docs/assets/screenshot-details.png)
+![Details of one part: offers, platforms and price history](docs/assets/shot-details.png)
 
 ## Contents
 
