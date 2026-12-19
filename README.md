@@ -1,50 +1,111 @@
-# What's My PC Worth?
+<p align="center">
+  <img src="docs/assets/banner.svg" alt="What's My PC Worth? - what your PC costs today, or on any day in the past" width="100%">
+</p>
+
+<p align="center">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-2024-b7410e?logo=rust&logoColor=white">
+  <img alt="Platform" src="https://img.shields.io/badge/Windows-10%20%7C%2011-2f66e8?logo=windows&logoColor=white">
+  <img alt="GUI" src="https://img.shields.io/badge/GUI-egui-4a82f7">
+  <img alt="Licence" src="https://img.shields.io/badge/licence-MIT-3fb950">
+</p>
 
 A native Windows app, written in Rust, that reads the hardware of your PC and tells you what the
 same parts cost today, or what they cost on any day in the past.
 
-- **Reads your hardware** in a few milliseconds: CPU, graphics card, mainboard, memory, drives.
-  Power supply, cooler and case fans cannot be read by software and are added by hand.
-- **Prices per country.** The country is taken from your IP address (or chosen by hand) and the
-  price-comparison platforms of that country are asked: Geizhals (DE/AT/EU), PriceSpy/Prisjakt
-  (UK, Nordics, France), Pangoly (US, Canada and more), kakaku.com (Japan), ZOL (China) and others.
-- **Time travel.** Pick a date and see what the PC cost then, from the platforms' price history
-  and the Internet Archive. Parts that did not exist yet are shown with their first listing date.
-- **Fast and small.** One `.exe`, no installer, no runtime; starts in a fraction of a second and
-  uses no CPU while idle. Product pictures are loaded and cached.
+| Today | 18 June 2021 |
+|---|---|
+| ![Today's prices](docs/assets/screenshot-today.png) | ![Prices on a past day](docs/assets/screenshot-2021.png) |
 
-## Use
+## Contents
 
-Download `WhatsMyPCWorth.exe` from the releases page and start it. The executable is not signed, so
-Windows SmartScreen or an antivirus may ask before the first start.
+- [Features](#features)
+- [Download and use](#download-and-use)
+- [Command line](#command-line)
+- [Price platforms by country](#price-platforms-by-country)
+- [Build from source](#build-from-source)
+- [Project layout](#project-layout)
+- [Limits](#limits)
+- [Licence](#licence)
 
-A command-line version is included as `wmpcw.exe`:
+## Features
+
+| | |
+|---|---|
+| **Reads your hardware** | CPU, graphics card, mainboard, memory and drives, in a few milliseconds and without WMI. |
+| **Prices per country** | The country comes from your IP address (or your choice); the price-comparison platforms of that country are asked. |
+| **Cheapest and typical** | For every part the cheapest offer and a typical price, plus the totals for the whole PC. |
+| **Time travel** | Pick a date and see what the PC cost then. Parts that did not exist yet show their first listing date. |
+| **Product pictures** | Loaded from the platforms and cached on disk. |
+| **Fast and small** | One `.exe`, no installer, no runtime. Starts in a fraction of a second, uses no CPU while idle. |
+
+## Download and use
+
+1. Download `WhatsMyPCWorth.exe` from the [releases page](../../releases).
+2. Start it. The executable is not signed, so Windows SmartScreen or an antivirus may ask first.
+3. Add the parts software cannot read (power supply, cooler, case fans) with the product search.
+
+## Command line
+
+The same engine is available as `wmpcw.exe`:
 
 ```
-wmpcw identify
-wmpcw price --country DE
-wmpcw price --country DE --date 2021-06-18
+wmpcw identify                               # the parts that will be priced
+wmpcw price --country DE                     # today's prices
+wmpcw price --country DE --date 2021-06-18   # prices on a past day
+wmpcw providers                              # the platforms and their countries
 ```
 
-## Build
+## Price platforms by country
+
+| Region | Platform | Price history |
+|---|---|---|
+| Germany, Austria, EU | Geizhals, ALTERNATE | daily, back to about 2017 |
+| UK, Nordics, France, New Zealand | PriceSpy / Prisjakt | several years |
+| USA, Canada and others | Pangoly, PCPartPicker (pinned link) | up to 2 years, older via the Internet Archive |
+| Japan | kakaku.com | 2 years, older via the Internet Archive |
+| China | ZOL | via the Internet Archive |
+| Czechia, Turkey, Australia, Taiwan, Korea | Zbozi, Akakce, StaticICE, BigGo / PChome, Enuri | varies |
+
+Countries without a platform of their own get an estimate from a reference market, converted with
+the exchange rate of that day.
+
+**How the app treats the platforms:** it identifies itself honestly as a program, never works
+around bot protection or CAPTCHAs, caches every answer and backs off when a platform says no.
+Platforms that block automated clients are not used. Some platforms that do answer still restrict
+automated access in their `robots.txt` or terms; check them before heavy or commercial use.
+
+## Build from source
 
 Rust 1.88 or newer:
 
 ```
 cargo build --release -p whats-my-pc-worth -p wmpcw-cli
+cargo test --workspace
 ```
 
-## How it treats the price platforms
+The executables are written to `target/release/`.
 
-The app identifies itself honestly as a program, never works around bot protection or CAPTCHAs,
-caches every answer and backs off when a platform says no. Platforms that block automated clients
-are not used. Some platforms that do answer still restrict automated access in their `robots.txt`
-or terms; check them before heavy or commercial use.
+## Project layout
+
+| Crate | Purpose |
+|---|---|
+| `crates/model` | Shared data types |
+| `crates/core` | HTTP client with cache, per-host politeness and block cool-down; provider trait |
+| `crates/hardware` | Hardware scan (SMBIOS, CPUID, SetupAPI, DXGI, storage) |
+| `crates/identify` | Turns the scan into priceable parts, scores search results |
+| `crates/archive`, `crates/geo` | Internet Archive access; country detection and exchange rates |
+| `crates/providers/*` | One crate per price platform |
+| `crates/engine` | Matching, live and historical pricing, saved state |
+| `crates/app`, `crates/cli` | The GUI (`WhatsMyPCWorth.exe`) and the command line (`wmpcw.exe`) |
+
+Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Limits
 
 - Tested live for Germany; other countries are covered by tests with recorded pages.
 - Prices are listing prices of new parts, not used-market values.
-- Countries without a platform of their own get a converted estimate from a reference market.
+- Power supplies, air coolers and case fans cannot be detected and are added by hand.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the structure of the code. Licence: MIT.
+## Licence
+
+[MIT](LICENSE)

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="What's My PC Worth? logo">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a82f7"/><stop offset="1" stop-color="#2356d6"/></linearGradient></defs>
+  <rect width="256" height="256" rx="58" fill="url(#g)"/>
+  <g fill="#fff">
+    <g stroke="#fff" stroke-width="18" stroke-linecap="round">
+      <path d="M92 34v40M128 34v40M164 34v40M92 182v40M128 182v40M164 182v40M34 92h40M34 128h40M34 164h40M182 128h40M182 164h40"/>
+    </g>
+    <path d="M78 62h78l40 40v76a16 16 0 0 1-16 16H78a16 16 0 0 1-16-16V78a16 16 0 0 1 16-16z"/>
+  </g>
+  <rect x="94" y="106" width="68" height="60" rx="10" fill="#dbe6ff"/>
+  <circle cx="168" cy="92" r="10" fill="#2f66e8"/>
+</svg>
