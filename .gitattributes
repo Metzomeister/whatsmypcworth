@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.rs text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+# Parser fixtures are kept byte for byte (legacy charsets, original line endings)
+**/tests/fixtures/** -text
+**/data/*.ids -text
+*.ico binary
+*.png binary
