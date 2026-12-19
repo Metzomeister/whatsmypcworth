@@ -290,6 +290,16 @@ impl Pricer {
         };
         job.progress.fetching(&matched);
         match slot.provider.current(slot.country, &matched.product).await {
+            // A listing where every shop is sold out is not a price of today: such rows stay on
+            // comparison sites for years after a product was discontinued.
+            Ok(quote) if sold_out_everywhere(&quote) => Outcome::NoData {
+                reason: format!(
+                    "{}: no shop has it in stock any more (last listed price {})",
+                    slot.info().name,
+                    quote.lowest.format(slot.country.number_style())
+                ),
+                matched: Some(matched),
+            },
             Ok(quote) => match self.convert_quote(quote, slot, job.request.currency, None).await {
                 Ok(quote) => Outcome::Quote { matched, quote: Box::new(quote) },
                 Err(message) => Outcome::Error { matched: Some(matched), message },
@@ -721,6 +731,11 @@ fn combine(mut parts: Vec<(MatchedProduct, PriceQuote)>) -> Option<(MatchedProdu
         ..best
     };
     Some((matched, quote))
+}
+
+/// True when the platform lists offers and marks every one of them as out of stock.
+fn sold_out_everywhere(quote: &PriceQuote) -> bool {
+    !quote.offers.is_empty() && quote.offers.iter().all(|o| o.in_stock == Some(false))
 }
 
 #[cfg(test)]

@@ -88,6 +88,8 @@ struct ScreenshotJob {
     path: PathBuf,
     started: Instant,
     settled_frames: u32,
+    /// When the window last became settled; open animations need time, not only frames.
+    settled_since: Option<Instant>,
     requested: bool,
     finished: Arc<AtomicBool>,
     error: Arc<Mutex<Option<String>>>,
@@ -174,6 +176,7 @@ impl App {
                 path,
                 started: Instant::now(),
                 settled_frames: 0,
+                settled_since: None,
                 requested: false,
                 finished: Arc::new(AtomicBool::new(false)),
                 error: Arc::new(Mutex::new(None)),
@@ -337,9 +340,11 @@ impl App {
         }
         if !job.requested {
             job.settled_frames = if settled { job.settled_frames + 1 } else { 0 };
+            job.settled_since = if settled { job.settled_since.or(Some(Instant::now())) } else { None };
+            let calm = job.settled_since.is_some_and(|t| t.elapsed() >= Duration::from_millis(900));
             let timed_out = job.started.elapsed() > Duration::from_secs(60);
             // A few settled frames, so textures are uploaded and layouts have converged.
-            if job.settled_frames >= 4 || timed_out {
+            if (job.settled_frames >= 4 && calm) || timed_out {
                 job.requested = true;
                 let path = job.path.clone();
                 let finished = job.finished.clone();

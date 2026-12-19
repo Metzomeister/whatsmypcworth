@@ -14,7 +14,11 @@ same parts cost today, or what they cost on any day in the past.
 
 | Today | 18 June 2021 |
 |---|---|
-| ![Today's prices](docs/assets/screenshot-today.png) | ![Prices on a past day](docs/assets/screenshot-2021.png) |
+| ![All parts with today's prices](docs/assets/screenshot-today.png) | ![The same PC priced for a past day](docs/assets/screenshot-2021.png) |
+
+The details of a part show the cheapest shops, the platforms asked and the price history:
+
+![Details of one part: offers, platforms and price history](docs/assets/screenshot-details.png)
 
 ## Contents
 
@@ -104,6 +108,8 @@ Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - Tested live for Germany; other countries are covered by tests with recorded pages.
 - Prices are listing prices of new parts, not used-market values.
+- A part that no shop has in stock any more gets no price for today (or an estimate converted from
+  a reference market); its past prices stay available.
 - Power supplies, air coolers and case fans cannot be detected and are added by hand.
 
 ## Licence
