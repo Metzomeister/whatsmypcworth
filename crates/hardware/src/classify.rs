@@ -185,7 +185,8 @@ impl<'a> SlotInfo<'a> {
 /// 1. directly on the root bus -> onboard;
 /// 2. a node of its path is an SMBIOS type-9 slot -> add-in;
 /// 3. the board has trusted slot data ([`SlotInfo::checked`]) but none matched -> onboard;
-/// 4. no (trusted) slot data: subsystem vendor = mainboard vendor -> onboard (not for display),
+/// 4. no (trusted) slot data: AMD chipset functions (vendor 1022) or subsystem vendor = mainboard
+///    vendor -> onboard (not for display),
 ///    else add-in.
 pub fn is_onboard(
     path: Option<&PciPath>,
@@ -203,7 +204,15 @@ pub fn is_onboard(
             return !slots.in_slot(path, bus_of);
         }
     }
-    !is_display && board_pci_vendor.is_some_and(|v| v != 0 && v == ids.subsys_vendor)
+    // AMD (1022) chipset and CPU functions are never add-in cards, whatever subsystem id a bridge gives them.
+    !is_display && (ids.vendor == 0x1022 || board_pci_vendor.is_some_and(|v| v != 0 && v == ids.subsys_vendor))
+}
+
+/// A bare Wi-Fi module (class 02/80, subsystem id of the chip maker itself). Boards and laptops
+/// come with such an M.2 module, so without slot data it counts as part of the board; adapter
+/// cards of a brand carry that brand's subsystem id.
+pub fn is_wifi_module(class: Option<(u8, u8, Option<u8>)>, ids: &PciIds) -> bool {
+    matches!(class, Some((0x02, 0x80, _))) && ids.vendor != 0 && ids.vendor == ids.subsys_vendor
 }
 
 /// PCI vendor id used by a mainboard maker for its onboard devices' subsystem ids.
@@ -533,6 +542,19 @@ mod tests {
             PciIds { vendor: 0x8086, device: 0x1528, subsys_vendor: 0x8086, subsys_device: 0x0001, revision: 1 };
         assert!(!is_onboard(Some(&path), &none, &no_bus, &intel_card, false, Some(0x1043)));
         assert!(!is_onboard(None, &none, &no_bus, &intel_card, false, None));
+        // AMD chipset SATA controller of a B550 board: ASMedia subsystem id, still onboard.
+        let amd_chipset =
+            PciIds { vendor: 0x1022, device: 0x43eb, subsys_vendor: 0x1b21, subsys_device: 0x1062, revision: 0 };
+        assert!(is_onboard(Some(&path), &none, &no_bus, &amd_chipset, false, Some(0x1043)));
+    }
+
+    #[test]
+    fn bare_wifi_modules_belong_to_the_board() {
+        let ids =
+            |subsys_vendor| PciIds { vendor: 0x8086, device: 0x2723, subsys_vendor, subsys_device: 0x84, revision: 1 };
+        assert!(is_wifi_module(Some((0x02, 0x80, Some(0))), &ids(0x8086)));
+        assert!(!is_wifi_module(Some((0x02, 0x80, Some(0))), &ids(0x1043)), "a branded adapter card");
+        assert!(!is_wifi_module(Some((0x02, 0x00, Some(0))), &ids(0x8086)), "a wired network card");
     }
 
     #[test]

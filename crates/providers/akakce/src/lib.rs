@@ -16,6 +16,7 @@ use async_trait::async_trait;
 use parse::{PROVIDER_ID, ProductPage, TRY};
 use std::sync::Arc;
 use std::time::Duration;
+use wmpcw_core::provider::MAX_HISTORY_LOOKAHEAD_DAYS;
 use wmpcw_core::stats::summarize_offers;
 use wmpcw_core::{HostPolicy, Http, Market, PriceProvider, ProviderError, ProviderInfo, Request};
 use wmpcw_model::{
@@ -119,7 +120,7 @@ fn canonical(product: &ProductRef) -> ProductRef {
 /// Lowest and typical price come from the offers the page lists (the platform's cheapest ones);
 /// `offer_count` is the platform's total number of offers. A page without an offer list but
 /// with a lowest price gives a quote without a typical price. A page with no price at all is
-/// `NotFound` (the product currently has no offers).
+/// `NoOffers` (the product currently has no offers).
 pub fn quote_from_page(
     page: &ProductPage,
     product: &ProductRef,
@@ -129,7 +130,7 @@ pub fn quote_from_page(
         Some(stats) => (stats.lowest, Some(stats.average), stats.count, stats.cheapest),
         None => match page.low_price {
             Some(low) => (low, None, 0, Vec::new()),
-            None => return Err(ProviderError::NotFound),
+            None => return Err(ProviderError::NoOffers),
         },
     };
     let offer_count = page.offer_count.filter(|&n| n > 0).or((count > 0).then_some(count));
@@ -173,7 +174,8 @@ pub fn history_from_page(page: &ProductPage, product: &ProductRef, today: wmpcw_
 ///
 /// The table lists price *changes*, and it lists every change inside its window, so the price
 /// on a day is the one of the last change on or before it, however long ago that change was.
-/// Days before the table's first row are `NotYetListed` when [`first_listed`] proves a later
+/// A day at most [`MAX_HISTORY_LOOKAHEAD_DAYS`] days before the table's first row takes that
+/// row's price, with the row's date. Earlier days are `NotYetListed` when [`first_listed`] proves a later
 /// listing, otherwise `NoData`. The quote has no average: the table holds only the cheapest price.
 pub fn dated_price_from_page(
     page: &ProductPage,
@@ -192,13 +194,16 @@ pub fn dated_price_from_page(
         };
         return DatedPrice::NoData { reason: reason.into() };
     };
-    if let Some(point) = page.history.iter().rev().find(|p| p.date <= date) {
+    let on_or_before = page.history.iter().rev().find(|p| p.date <= date).map(|p| (date, p.lowest));
+    let soon_after =
+        || ((first.date - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS).then_some((first.date, first.lowest));
+    if let Some((date, lowest)) = on_or_before.or_else(soon_after) {
         return DatedPrice::Price(PriceQuote {
             product: canonical(product),
             title: page.title.clone(),
             image_url: page.image_url.clone(),
             date,
-            lowest: point.lowest,
+            lowest,
             average: None,
             offer_count: None,
             offers: Vec::new(),

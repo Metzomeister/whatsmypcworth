@@ -256,7 +256,7 @@ pub fn search(parsed: &Parsed) -> CmdResult {
         )));
     };
     log::info!("searching {} ({country}, {currency}) for {text:?} as {}", provider.info().id, kind.key());
-    let query = SearchQuery::new(text.clone(), QueryKind::Model);
+    let query = SearchQuery::new(wmpcw_identify::search_text(&text), QueryKind::Model);
     let found = block_on(provider.search(country, &query, kind))?
         .map_err(|e| CliError::Failed(format!("{}: {e}", provider.info().name)));
     log_http_stats(&pricer);

@@ -200,13 +200,13 @@ impl PriceProvider for StaticIce {
     }
 
     /// One search request for the product's query; summary of its relevant rows (see the crate docs).
-    /// `NotFound` when no relevant row is left.
+    /// `NoOffers` when no relevant row is left.
     async fn current(&self, country: Country, product: &ProductRef) -> Result<PriceQuote, ProviderError> {
         Self::check_country(country)?;
         let query = Self::query_of(product)?;
         let page = self.fetch_page(&query, CURRENT_CACHE).await?;
         let today = today();
-        let summary = summarize(&query, &page.rows, today).ok_or(ProviderError::NotFound)?;
+        let summary = summarize(&query, &page.rows, today).ok_or(ProviderError::NoOffers)?;
         Ok(summary.into_quote(product, today, QuoteBasis::LiveOffers))
     }
 
@@ -226,7 +226,7 @@ impl PriceProvider for StaticIce {
         if date >= today {
             return match self.current(country, product).await {
                 Ok(quote) => Ok(DatedPrice::Price(PriceQuote { date, ..quote })),
-                Err(ProviderError::NotFound) => Ok(no_data("StaticICE lists no matching offer today".to_string())),
+                Err(ProviderError::NoOffers) => Ok(no_data("StaticICE lists no matching offer today".to_string())),
                 Err(other) => Err(other),
             };
         }

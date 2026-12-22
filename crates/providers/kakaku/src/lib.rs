@@ -223,7 +223,7 @@ fn product_id(product: &ProductRef) -> Result<String, ProviderError> {
 /// Offers: every shop once, Amazon and Rakuten left out when other shops remain (see
 /// [`ItemPage::counted_offers`]), then [`summarize_offers`]. Without shop rows, the JSON-LD
 /// lowest price is used alone. A product without any price ("価格情報無し", no shop lists it)
-/// is `NotFound`.
+/// is `NoOffers`.
 pub fn quote_from_page(page: &ItemPage, product: ProductRef, today: Date) -> Result<PriceQuote, ProviderError> {
     let offers = page.counted_offers();
     let shops = u32::try_from(page.offers.len()).ok().filter(|n| *n > 0);
@@ -233,7 +233,7 @@ pub fn quote_from_page(page: &ItemPage, product: ProductRef, today: Date) -> Res
             Some(low) => (Money::new(low, JPY), None, shops, Vec::new()),
             None => {
                 log::info!("kakaku: {} has no price (no shop lists it)", page.id);
-                return Err(ProviderError::NotFound);
+                return Err(ProviderError::NoOffers);
             }
         },
     };

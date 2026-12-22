@@ -47,6 +47,7 @@ use page::{PageKind, ProductPage};
 use std::sync::Arc;
 use std::time::Duration;
 use wmpcw_archive::{ArchiveError, Capture, Wayback};
+use wmpcw_core::provider::MAX_HISTORY_LOOKAHEAD_DAYS;
 use wmpcw_core::stats::{median, summarize_offers};
 use wmpcw_core::{HostPolicy, Http, HttpError, PriceProvider, ProviderError, ProviderInfo, Request};
 use wmpcw_model::{
@@ -72,6 +73,8 @@ const ARCHIVE_WINDOW_DAYS: i64 = 120;
 const CDX_ROWS: usize = 500;
 /// Archived copies read at most for one day (each is a 5-9 s download).
 const MAX_SNAPSHOTS: usize = 3;
+/// Archived copies of the week before the day that are opened when no later copy helps.
+const MAX_EARLIER_SNAPSHOTS: usize = 2;
 /// A cached PCPartPicker block page older than this is asked for again once.
 const STALE_BLOCK_PAGE: Duration = Duration::from_secs(15 * 60);
 // NOTE(terms): Cloudflare in front of PCPartPicker rate-limits at about 13 requests / 75 s per IP
@@ -163,15 +166,24 @@ impl PcPartPicker {
     ) -> Result<DatedPrice, ProviderError> {
         let to = add_days(date, ARCHIVE_WINDOW_DAYS).map_or(today, |d| d.min(today));
         let prefix = format!("{}/product/{id}/", site.host);
-        let captures = self.wayback.captures_by_prefix(&prefix, date, to, CDX_ROWS).await.map_err(provider_error)?;
+        let from = add_days(date, -i64::from(MAX_HISTORY_LOOKAHEAD_DAYS)).unwrap_or(date);
+        let captures = self.wayback.captures_by_prefix(&prefix, from, to, CDX_ROWS).await.map_err(provider_error)?;
         let usable = usable_captures(&captures, site, id);
         if usable.is_empty() {
             return Ok(no_data(format!(
-                "no archived copy of the PCPartPicker page between {date} and {to} to read the price of {date} from"
+                "no archived copy of the PCPartPicker page between {from} and {to} to read the price of {date} from"
             )));
         }
         let mut skipped = Vec::new();
-        for capture in usable.into_iter().take(MAX_SNAPSHOTS) {
+        // Copies made on or after the day show it in their chart (oldest first). Copies of the week
+        // before only know earlier days; they are the last resort, the latest first.
+        let (after, before): (Vec<&Capture>, Vec<&Capture>) = usable.into_iter().partition(|c| c.date >= date);
+        let mut later_copies_useless = false;
+        for capture in after.into_iter().take(MAX_SNAPSHOTS).chain(before.into_iter().rev().take(MAX_EARLIER_SNAPSHOTS))
+        {
+            if later_copies_useless && capture.date >= date {
+                continue;
+            }
             let archived = match self.wayback.fetch(capture).await {
                 Ok(archived) => archived,
                 // A stub, a block page or a copy that cannot be replayed: try the next copy.
@@ -196,10 +208,16 @@ impl PcPartPicker {
                 continue;
             };
             let basis = QuoteBasis::ArchiveSnapshot { captured: capture.date, url: capture.view_url() };
+            if capture.date < date {
+                if let Some(answer) = last_price_before(site, id, &page, chart, capture.date, from, &basis) {
+                    return Ok(answer);
+                }
+                continue;
+            }
             match dated_price(site, id, &page, chart, date, basis) {
                 Ok(answer) => return Ok(answer),
                 // Later copies show even less of the past.
-                Err(ChartGap::NotCovered) => break,
+                Err(ChartGap::NotCovered) => later_copies_useless = true,
                 Err(ChartGap::Empty) => continue,
             }
         }
@@ -226,7 +244,7 @@ impl PriceProvider for PcPartPicker {
 
     /// The offers table of the product page on the country's site, summarised by
     /// `summarize_offers` (item price = base - promotion, without shipping, like the chart).
-    /// A product that no shop of that country offers is `NotFound`.
+    /// A product page without any offer in that country is `NoOffers` (the page exists).
     async fn current(&self, country: Country, product: &ProductRef) -> Result<PriceQuote, ProviderError> {
         let site = site_of(country)?;
         let id = id_of(product)?;
@@ -287,8 +305,52 @@ enum ChartGap {
     Empty,
 }
 
-/// Reads `date` from a chart.
+/// Reads `date` from a chart. When the exact day shows no price, a price from the same week is used
+/// (up to [`MAX_HISTORY_LOOKAHEAD_DAYS`] days before, then after); the quote carries the real day.
 fn dated_price(
+    site: &Site,
+    id: &str,
+    page: &ProductPage,
+    chart: &Chart,
+    date: Date,
+    basis: QuoteBasis,
+) -> Result<DatedPrice, ChartGap> {
+    let answer = dated_price_on_day(site, id, page, chart, date, basis.clone())?;
+    if !matches!(answer, DatedPrice::NoData { .. } | DatedPrice::NotYetListed { .. }) {
+        return Ok(answer);
+    }
+    let before = (1..=i64::from(MAX_HISTORY_LOOKAHEAD_DAYS)).map(|n| -n);
+    let after = 1..=i64::from(MAX_HISTORY_LOOKAHEAD_DAYS);
+    for offset in before.chain(after) {
+        let Some(day) = add_days(date, offset) else { continue };
+        if let Ok(found @ DatedPrice::Price(_)) = dated_price_on_day(site, id, page, chart, day, basis.clone()) {
+            return Ok(found);
+        }
+    }
+    Ok(answer)
+}
+
+/// The latest price a chart shows from `newest` back to `oldest`; the quote carries the real day.
+fn last_price_before(
+    site: &Site,
+    id: &str,
+    page: &ProductPage,
+    chart: &Chart,
+    newest: Date,
+    oldest: Date,
+    basis: &QuoteBasis,
+) -> Option<DatedPrice> {
+    (0..=i64::from(MAX_HISTORY_LOOKAHEAD_DAYS))
+        .filter_map(|n| add_days(newest, -n))
+        .take_while(|day| *day >= oldest)
+        .find_map(|day| match dated_price_on_day(site, id, page, chart, day, basis.clone()) {
+            Ok(found @ DatedPrice::Price(_)) => Some(found),
+            _ => None,
+        })
+}
+
+/// Reads exactly `date` from a chart.
+fn dated_price_on_day(
     site: &Site,
     id: &str,
     page: &ProductPage,
@@ -345,7 +407,7 @@ fn quote_from_offers(site: &Site, id: &str, page: ProductPage, today: Date) -> R
             in_stock: o.in_stock,
         })
         .collect();
-    let stats = summarize_offers(&offers, MAX_OFFERS).ok_or(ProviderError::NotFound)?;
+    let stats = summarize_offers(&offers, MAX_OFFERS).ok_or(ProviderError::NoOffers)?;
     Ok(PriceQuote {
         product: product_ref(site, id),
         title: page.title,

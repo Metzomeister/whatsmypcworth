@@ -100,7 +100,10 @@ pub(super) fn show(app: &mut App, ui: &mut Ui) {
             Action::Exclude(id, excluded) => app.send(Command::SetExcluded { component: id, excluded }),
             Action::Remove(id) => app.send(Command::Remove { component: id }),
             Action::Quantity(id, quantity) => app.send(Command::SetQuantity { component: id, quantity }),
-            Action::Unpin(id) => app.send(Command::Unpin { component: id }),
+            Action::Unpin(id) => {
+                app.model.forget_today(&id);
+                app.send(Command::Unpin { component: id });
+            }
             Action::OpenUrl(url) => ui.ctx().open_url(egui::OpenUrl::new_tab(url)),
             Action::AddPart(kind) => {
                 app.add_form = Some(AddForm { kind, text: String::new(), quantity: 1, focus: true });
@@ -182,8 +185,9 @@ fn status_line(model: &Model, component: &Component, lang: Lang) -> (Tone, Strin
                 let mut tone = tone;
                 if let Some(conv) = &q.conversion {
                     tone = Tone::Accent;
+                    let same_currency = conv.original_lowest.currency == q.lowest.currency;
                     let conv_text = fill(
-                        T::StConverted.get(lang),
+                        if same_currency { T::StOtherCountry } else { T::StConverted }.get(lang),
                         &[
                             ("currency", conv.original_lowest.currency.code()),
                             ("country", i18n::country_name(lang, &conv.source_country)),
@@ -384,6 +388,11 @@ fn card_actions(
                     actions.push(Action::Exclude(id.clone(), false));
                 }
             }
+            Some(SkipReason::Unidentified) => {
+                if widgets::primary_button(ui, T::ChooseProduct.get(lang)).clicked() {
+                    actions.push(Action::Choose(id.clone(), component.name.clone()));
+                }
+            }
             Some(_) => {}
             None if failed => {
                 if widgets::primary_button(ui, T::Retry.get(lang)).clicked() {
@@ -541,6 +550,8 @@ fn add_part(app: &mut App, ui: &mut Ui, actions: &mut Vec<Action>) {
                         );
                         if form.focus {
                             edit.request_focus();
+                            // The button that opens the form may be far above it.
+                            edit.scroll_to_me(Some(Align::Center));
                             form.focus = false;
                         }
                         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));

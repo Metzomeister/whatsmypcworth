@@ -70,7 +70,7 @@ fn cap(c: &regex::Captures, i: usize) -> String {
 pub(crate) fn parse_chip(s: &str, nvidia_known: bool) -> Option<Chip> {
     let laptop_words = re!(r"(?i)\b(Laptop GPU|Laptop|Max-Q|Mobile)\b").is_match(s);
     if let Some(c) =
-        re!(r"(?i)\b(RTX\s+A\d{3,4}|RTX\s+\d{4}\s+Ada|RTX\s+PRO\s+\d{4}|Quadro\s+[A-Z]*\s*\d{3,5}|TITAN\s+[A-Z]+|T\d{3,4})\b")
+        re!(r"(?i)\b(RTX\s+A\d{3,4}|RTX\s+\d{4}(?:\s+SFF)?\s+Ada|RTX\s+PRO\s+\d{4}|Quadro\s+[A-Z]*\s*\d{3,5}|TITAN\s+[A-Z]+|T\d{3,4})\b")
             .captures(s)
     {
         let display = collapse_ws(&cap(&c, 1));
@@ -422,6 +422,7 @@ mod tests {
         assert_eq!(c("AMD Radeon Pro W6800").as_deref(), Some("Radeon Pro W6800"));
         assert_eq!(c("Intel(R) Arc(TM) A770 Graphics").as_deref(), Some("Arc A770"));
         assert_eq!(c("NVIDIA RTX A4000").as_deref(), Some("RTX A4000"));
+        assert_eq!(c("NVIDIA RTX 4000 SFF Ada Generation").as_deref(), Some("RTX 4000 SFF Ada"));
         assert_eq!(c("NVIDIA GeForce MX450").as_deref(), Some("GeForce MX 450"));
         assert!(parse_chip("AMD Radeon RX 6600M", false).is_some_and(|c| c.laptop));
     }

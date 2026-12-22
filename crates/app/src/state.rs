@@ -140,6 +140,18 @@ impl Model {
             Event::ScanStarted => self.scanning = true,
             Event::Components { components, scan_ms, warnings } => {
                 self.pricing.retain(|id, _| components.iter().any(|c| &c.id == id));
+                self.history.retain(|id, _| components.iter().any(|c| &c.id == id));
+                // Ids of parts added by hand are used again: a price of today belongs to a part
+                // only while that part stays in the list under the same name.
+                if let Some(today) = &mut self.today {
+                    let name = |list: &[Component], id: &ComponentId| {
+                        list.iter().find(|c| c.id == *id).map(|c| c.name.clone())
+                    };
+                    today.unit_lowest.retain(|id, _| {
+                        let new = name(&components, id);
+                        new.is_some() && new == name(&self.components, id)
+                    });
+                }
                 self.components = components;
                 self.scanning = false;
                 self.have_components = true;
@@ -224,6 +236,15 @@ impl Model {
         self.today = Some(TodayPrices { country: ctx.region.country, currency: ctx.currency, unit_lowest });
     }
 
+    /// Forgets today's price of a part whose product is about to change (chosen or matched
+    /// again): it must not be compared with a past price of the new product.
+    pub fn forget_today(&mut self, id: &ComponentId) {
+        if let Some(today) = &mut self.today {
+            today.unit_lowest.remove(id);
+        }
+        self.revision += 1;
+    }
+
     /// Pricing of a component (idle when nothing arrived yet).
     pub fn pricing_of(&self, id: &ComponentId) -> Option<&ComponentPricing> {
         self.pricing.get(id)
@@ -261,7 +282,8 @@ impl Model {
                 Some(PriceState::Done(PriceStatus::Priced(q))) => {
                     if let Some(conv) = &q.conversion {
                         let cur = conv.original_lowest.currency;
-                        if !h.converted_from.contains(&cur) {
+                        // Same currency: only the country differs, nothing was converted.
+                        if cur != q.lowest.currency && !h.converted_from.contains(&cur) {
                             h.converted_from.push(cur);
                         }
                     }
@@ -485,6 +507,54 @@ mod tests {
         ];
         m.apply(Event::Components { components: parts, scan_ms: None, warnings: Vec::new() });
         assert_eq!(m.difference_to_today().map(|d| (d.amount.cents, d.compared)), Some((4000, 1)));
+    }
+
+    #[test]
+    fn a_changed_part_is_not_compared_with_its_predecessor() {
+        let mut m = Model::default();
+        let list = |parts: Vec<Component>| Event::Components { components: parts, scan_ms: None, warnings: Vec::new() };
+        let named = |name: &str| Component { name: name.into(), ..component("manual-1", 1, None) };
+        m.apply(list(vec![component("a", 1, None), component("b", 1, None), named("PSU A")]));
+        m.apply(Event::Context(context(1, None)));
+        for id in ["a", "b", "manual-1"] {
+            m.apply(pricing(1, id, priced(10000)));
+        }
+        m.apply(Event::Busy(false));
+        m.apply(Event::Context(context(2, Some(jiff::civil::date(2023, 5, 1)))));
+
+        // The manual part is replaced by another one that gets the same id.
+        m.apply(list(vec![component("a", 1, None), component("b", 1, None)]));
+        m.apply(list(vec![component("a", 1, None), component("b", 1, None), named("PSU B")]));
+        // Another product is chosen for "b".
+        m.forget_today(&ComponentId::new("b"));
+        m.apply(pricing(2, "a", priced(12000)));
+        m.apply(pricing(2, "b", priced(90000)));
+        m.apply(pricing(2, "manual-1", priced(18000)));
+        m.apply(Event::Busy(false));
+        assert_eq!(m.difference_to_today().map(|d| (d.amount.cents, d.compared, d.complete)), Some((2000, 1, false)));
+    }
+
+    #[test]
+    fn a_price_from_another_country_in_the_same_currency_is_not_converted() {
+        let with = |source_country: Country, currency: Currency| {
+            let mut p = priced(10000);
+            if let PriceState::Done(PriceStatus::Priced(q)) = &mut p.state {
+                q.conversion = Some(wmpcw_model::Conversion {
+                    source_country,
+                    original_lowest: Money::new(10000, currency),
+                    rate: 1.0,
+                    rate_date: q.date,
+                });
+            }
+            p
+        };
+        let mut m = Model::default();
+        m.apply(Event::Components { components: vec![component("a", 1, None)], scan_ms: None, warnings: Vec::new() });
+        m.apply(Event::Context(context(1, None)));
+        m.apply(pricing(1, "a", with(Country::AT, Currency::EUR)));
+        assert!(m.hints().converted_from.is_empty());
+        m.apply(pricing(1, "a", with(Country::US, Currency::USD)));
+        assert_eq!(m.hints().converted_from, vec![Currency::USD]);
     }
 
     #[test]

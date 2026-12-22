@@ -50,7 +50,7 @@ fn cap(c: &regex::Captures, i: usize) -> String {
 /// Recognises the model in a (cleaned, stripped) brand string or product name.
 pub(crate) fn parse(s: &str) -> Option<CpuModel> {
     let fam = |f: &str| -> Vec<String> { tokens(f) };
-    let intel_mobile = re!(r"^\d{3,5}(U|Y|H|HQ|HK|HS|HX|HL|G\d|P|M|MQ|MX|QM|XM|V|UE|HE|RE|NG\d)$");
+    let intel_mobile = re!(r"^(?:\d{3,5}(U|Y|H|HQ|HK|HS|HX|HL|G\d|M|MQ|MX|QM|XM|V|UE|HE|RE|NG\d)|1[2-4]\d{2}P)$");
     let amd_mobile = re!(r"^\d{4}(U|H|HS|HX|HN|M|E)$");
 
     if let Some(c) = re!(r"\bCore\s*2\s+(Duo|Quad|Extreme)\s+(?:CPU\s+)?([A-Z]{1,2}\d{4})\b").captures(s) {
@@ -100,12 +100,12 @@ pub(crate) fn parse(s: &str) -> Option<CpuModel> {
         });
     }
     let xeon = re!(
-        r"\bXeon\s+(?:CPU\s+)?((?:Gold|Silver|Platinum|Bronze|w[3579]-)\s*\d{4,5}[A-Z]{0,2}|[EWD]-?\d{4,5}[A-Z]{0,2}(?:\s+v\d)?|E[357]-\d{4}[A-Z]?(?:\s+v\d)?|[XLEW]\d{4})\b"
+        r"\bXeon\s+(?:CPU\s+)?((?:Gold|Silver|Platinum|Bronze|w[3579]-)\s*\d{4,5}[A-Z]{0,2}|[EWD]-?\d{4,5}[A-Z]{0,2}(?:\s+[vV]\d)?|E[357]-\d{4}[A-Z]?(?:\s+[vV]\d)?|[XLEW]\d{4})\b"
     );
     if let Some(c) = xeon.captures(s) {
         return Some(CpuModel {
             vendor: Some("Intel".into()),
-            display: format!("Xeon {}", cap(&c, 1)),
+            display: format!("Xeon {}", cap(&c, 1).replace(" V", " v")),
             family_tokens: fam("xeon"),
             mobile: false,
         });
@@ -281,6 +281,9 @@ mod tests {
         assert_eq!(p("Intel(R) Core(TM) Ultra 7 155H"), Some(("Core Ultra 7 155H".into(), true)));
         assert_eq!(p("Intel(R) Core(TM) i5-1135G7 @ 2.40GHz"), Some(("Core i5-1135G7".into(), true)));
         assert_eq!(p("AMD Ryzen 5 PRO 2400GE w/ Radeon Vega Graphics"), Some(("Ryzen 5 PRO 2400GE".into(), false)));
+        assert_eq!(p("Intel(R) Xeon(R) CPU E3-1230 V2 @ 3.30GHz"), Some(("Xeon E3-1230 v2".into(), false)));
+        assert_eq!(p("Intel(R) Core(TM) i5-3350P CPU @ 3.10GHz"), Some(("Core i5-3350P".into(), false)));
+        assert_eq!(p("12th Gen Intel(R) Core(TM) i5-1240P"), Some(("Core i5-1240P".into(), true)));
     }
 
     #[test]

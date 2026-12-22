@@ -221,9 +221,9 @@ fn candidates(listings: &[Listing], product: &SearchProduct, product_ref: Produc
     }
 }
 
-/// The live quote for `product`; `NotFound` when no listing is accepted.
+/// The live quote for `product`; `NoOffers` when no listing is accepted.
 fn quote(listings: &[Listing], product: &SearchProduct, product_ref: ProductRef) -> Result<PriceQuote, ProviderError> {
-    let s = summarise(listings, product).ok_or(ProviderError::NotFound)?;
+    let s = summarise(listings, product).ok_or(ProviderError::NoOffers)?;
     Ok(PriceQuote {
         product: product_ref,
         title: Some(s.representative.title),

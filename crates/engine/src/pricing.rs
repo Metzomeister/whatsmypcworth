@@ -151,8 +151,24 @@ impl Pricer {
         }
         on_progress(ComponentPricing { matched: None, state: PriceState::Searching });
         let progress = Progress { callback: on_progress, fetching_sent: AtomicBool::new(false) };
-        let day = request.date.filter(|d| *d < util::today());
-        let job = Job { component, request, day, run, progress: &progress };
+        if request.refresh {
+            wmpcw_core::http::refreshing_prices(self.price_now(component, request, pin_market, run, &progress)).await
+        } else {
+            self.price_now(component, request, pin_market, run, &progress).await
+        }
+    }
+
+    async fn price_now(
+        &self,
+        component: &Component,
+        request: &PriceRequest,
+        pin_market: Option<Country>,
+        run: &Run,
+        progress: &Progress<'_>,
+    ) -> ComponentPricing {
+        let today = util::today();
+        let day = request.date.filter(|d| *d < today);
+        let job = Job { component, request, day, run, progress };
 
         let mut outcomes = Vec::new();
         let (slots, allow_fallback) = self.local_slots(request, pin_market, run, &mut outcomes);
@@ -164,7 +180,48 @@ impl Pricer {
             let fallback = self.fallback_slots(request, &slots, run, &mut outcomes);
             outcomes.extend(self.ask(&fallback, &job, FALLBACK_PLATFORMS).await);
         }
+        if let (Some(pin), Some(day)) = (&request.pinned, day)
+            && !answered
+            && slots.iter().all(|s| !reaches(s.info().history, day, today))
+        {
+            let found = self.past_of_pin(component, request, pin, day, run, progress).await;
+            if found.iter().any(|o| matches!(o, Outcome::Quote { .. } | Outcome::NotYetListed { .. })) {
+                return classify(found);
+            }
+        }
         classify(outcomes)
+    }
+
+    /// The past price of a pinned product whose own platform keeps no history back to `day`: the
+    /// same product, found by the pin's title, on the user's other platforms.
+    async fn past_of_pin(
+        &self,
+        component: &Component,
+        request: &PriceRequest,
+        pin: &MatchedProduct,
+        day: Date,
+        run: &Run,
+        progress: &Progress<'_>,
+    ) -> Vec<Outcome> {
+        // A pin made from an address only has the address as its title until it was priced once.
+        if pin.title.trim().is_empty() || pin.title.starts_with("http") {
+            return Vec::new();
+        }
+        let named =
+            wmpcw_identify::manual_component(component.id.clone(), component.kind, &pin.title, component.quantity);
+        let unpinned = PriceRequest { pinned: None, ..request.clone() };
+        let job = Job { component: &named, request: &unpinned, day: Some(day), run, progress };
+        let mut outcomes = Vec::new();
+        let (slots, _) = self.local_slots(&unpinned, None, run, &mut outcomes);
+        let slots: Vec<Slot> = slots.into_iter().filter(|s| s.info().id != pin.product.provider).collect();
+        outcomes.extend(self.ask(&slots, &job, 1).await);
+        for outcome in &mut outcomes {
+            if let Outcome::Quote { matched, .. } | Outcome::NotYetListed { matched, .. } = outcome {
+                // Still the user's choice: the part must keep offering to undo it.
+                matched.pinned = true;
+            }
+        }
+        outcomes
     }
 
     /// The user's platforms (or the pinned product's platform). Blocked platforms are left out and
@@ -533,7 +590,7 @@ impl Pricer {
                 _ => format!("no price platform with a product search serves {}", country.name()),
             });
         }
-        let query = SearchQuery::new(text, QueryKind::Model);
+        let query = SearchQuery::new(wmpcw_identify::search_text(text), QueryKind::Model);
         let mut pending: Vec<LocalBoxFuture<'_, SearchAnswer<'_>>> = slots
             .iter()
             .map(|slot| {

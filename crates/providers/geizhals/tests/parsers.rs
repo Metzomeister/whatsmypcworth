@@ -219,9 +219,10 @@ fn history_ryzen_5600x_loc_de() {
         series.price_on(date(2020, 11, 9)),
         DayPrice::Price { date: d, .. } if d < date(2020, 11, 9) && d >= date(2020, 11, 5)
     ));
-    // The series ends 2026-12-18; the next two days get the last price, later days (more than two days after the end) nothing.
+    // The series ends 2026-12-18; the next seven days get the last price, later days nothing.
     assert_eq!(series.price_on(date(2026, 12, 19)), DayPrice::Price { date: date(2026, 12, 18), cents: 14_253 });
-    assert!(matches!(series.price_on(date(2026, 12, 25)), DayPrice::NoData(_)));
+    assert_eq!(series.price_on(date(2026, 12, 25)), DayPrice::Price { date: date(2026, 12, 18), cents: 14_253 });
+    assert!(matches!(series.price_on(date(2026, 12, 26)), DayPrice::NoData(_)));
 }
 
 #[test]
@@ -251,8 +252,10 @@ fn history_skips_unreadable_rows() {
     assert_eq!(series.price_on(date(2021, 6, 18)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
     assert_eq!(series.price_on(date(2021, 6, 19)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
     assert_eq!(series.price_on(date(2021, 6, 20)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
-    // No offers today: the days after the series get nothing.
-    assert!(matches!(series.price_on(date(2021, 6, 21)), DayPrice::NoData(_)));
+    // No offers today: days after the series still get a price at most a week old, later ones nothing.
+    assert_eq!(series.price_on(date(2021, 6, 21)), DayPrice::Price { date: date(2021, 6, 18), cents: 28_100 });
+    assert!(matches!(series.price_on(date(2021, 6, 26)), DayPrice::NoData(_)));
+    assert!(matches!(series.price_on(date(2021, 6, 28)), DayPrice::NoData(_)));
     let points = series.compact(Currency::EUR);
     assert_eq!(points.iter().map(|p| p.lowest.cents).collect::<Vec<_>>(), [27_950, 28_100]);
 }
@@ -276,8 +279,10 @@ fn history_of_a_delisted_product() {
     assert_eq!(series.first_listed, Some(date(2020, 12, 2)));
     assert_eq!(series.days.last().map(|d| d.0), Some(date(2021, 3, 18)));
     assert_eq!(series.price_on(date(2021, 3, 18)), DayPrice::Price { date: date(2021, 3, 18), cents: 149_000 });
-    // After the series end of a delisted product there is no price, not even the next day.
-    assert!(matches!(series.price_on(date(2021, 3, 19)), DayPrice::NoData(_)));
+    // The week after the series end takes the last price with its real date; later there is none.
+    assert_eq!(series.price_on(date(2021, 3, 19)), DayPrice::Price { date: date(2021, 3, 18), cents: 149_000 });
+    assert_eq!(series.price_on(date(2021, 3, 25)), DayPrice::Price { date: date(2021, 3, 18), cents: 149_000 });
+    assert!(matches!(series.price_on(date(2021, 3, 26)), DayPrice::NoData(_)));
     assert!(matches!(series.price_on(date(2021, 6, 18)), DayPrice::NoData(_)));
     // 2020-12-02 opens with a fractional average-like value: rounded to cents.
     assert_eq!(series.price_on(date(2020, 12, 2)), DayPrice::Price { date: date(2020, 12, 2), cents: 55_810 });
@@ -380,6 +385,11 @@ async fn unsupported_country_and_foreign_ids_fail_without_network() {
 
 /// A history answer with one row per entry of `rows` (day offset from 2021-06-17, price in EUR).
 fn synthetic_history(rows: &[(i64, Option<f64>)]) -> history::Series {
+    synthetic_history_with_best(rows, "null")
+}
+
+/// Like [`synthetic_history`], with `current_best` as JSON text.
+fn synthetic_history_with_best(rows: &[(i64, Option<f64>)], current_best: &str) -> history::Series {
     let rows: Vec<String> = rows
         .iter()
         .map(|(day, price)| {
@@ -391,8 +401,9 @@ fn synthetic_history(rows: &[(i64, Option<f64>)]) -> history::Series {
         })
         .collect();
     let body = format!(
-        r#"{{"response":[{}],"meta":{{"current_best":null,"first_ts":{}}}}}"#,
+        r#"{{"response":[{}],"meta":{{"current_best":{},"first_ts":{}}}}}"#,
         rows.join(","),
+        current_best,
         1_623_888_000_i64 + rows_first_day(&rows) * 86_400
     );
     history::parse_history(&body).unwrap()
@@ -454,4 +465,41 @@ fn history_drops_a_lone_price_after_a_long_gap() {
     rows.extend((40..80).map(|d| (d, None)));
     rows.extend((80..84).map(|d| (d, Some(500.0))));
     assert_eq!(synthetic_history(&rows).days[80].1, Some(50_000));
+}
+
+/// 40 days at 100, 40 days without offers.
+fn sold_out_history() -> Vec<(i64, Option<f64>)> {
+    (0..80).map(|d| (d, (d < 40).then_some(100.0))).collect()
+}
+
+#[test]
+fn history_keeps_short_runs_that_confirm_each_other() {
+    // Back at 230 for two days at a time, with single empty days in between.
+    let mut rows = sold_out_history();
+    rows.extend((80..110).map(|d| (d, (d % 3 != 1).then_some(230.0))));
+    let series = synthetic_history(&rows);
+    for (offset, (_, price)) in (80..).zip(&series.days[80..]) {
+        assert_eq!(*price, (offset % 3 != 1).then_some(23_000), "day {offset}");
+    }
+    // A second run too far away, or at another price, confirms nothing.
+    for (second_day, second_price) in [(112, 500.0), (90, 1100.0)] {
+        let mut rows = sold_out_history();
+        rows.extend((80..=second_day).map(|d| {
+            let price = if d <= 81 { Some(500.0) } else { (d == second_day).then_some(second_price) };
+            (d, price)
+        }));
+        let series = synthetic_history(&rows);
+        assert!(series.days[80..].iter().all(|(_, p)| p.is_none()), "{second_day}: {:?}", &series.days[80..]);
+    }
+}
+
+#[test]
+fn history_keeps_the_newest_run_when_todays_price_confirms_it() {
+    let mut rows = sold_out_history();
+    rows.extend([(80, Some(230.0)), (81, Some(230.0))]);
+    assert_eq!(synthetic_history_with_best(&rows, "225.5").days[81].1, Some(23_000));
+    assert_eq!(synthetic_history_with_best(&rows, "100.0").days[81].1, None);
+    // Only a run that reaches the end of the series is confirmed by today's price.
+    rows.push((82, None));
+    assert_eq!(synthetic_history_with_best(&rows, "225.5").days[81].1, None);
 }

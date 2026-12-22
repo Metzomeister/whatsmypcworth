@@ -362,7 +362,8 @@ mod windows_scan {
                     let path = f.path.as_ref()?;
                     bus_by_path.get(&(path.root, path.hops.get(..n)?.to_vec())).copied()
                 };
-                let onboard = classify::is_onboard(f.path.as_ref(), &slots, &bus_of, &f.ids, false, board_vendor);
+                let onboard = classify::is_onboard(f.path.as_ref(), &slots, &bus_of, &f.ids, false, board_vendor)
+                    || (!slots.usable() && classify::is_wifi_module(f.class_code, &f.ids));
                 let names = ids::pci_names(f.ids.vendor, f.ids.device, f.ids.subsys_vendor, f.ids.subsys_device);
                 let details = f.details.as_ref();
                 Some(RawPciDevice {

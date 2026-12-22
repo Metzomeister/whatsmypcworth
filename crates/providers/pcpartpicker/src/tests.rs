@@ -133,7 +133,7 @@ fn no_offers_and_empty_chart() {
     assert!(page.offers.is_empty());
     let chart = page.chart.clone().expect("chart present (empty)");
     assert!(chart.is_empty());
-    assert!(matches!(quote_from_offers(site(b"CZ"), "g94BD3", page, day(2026, 12, 19)), Err(ProviderError::NotFound)));
+    assert!(matches!(quote_from_offers(site(b"CZ"), "g94BD3", page, day(2026, 12, 19)), Err(ProviderError::NoOffers)));
 }
 
 #[test]
@@ -228,6 +228,35 @@ fn not_yet_listed_needs_a_chart_starting_before() {
     let chart = Chart::from_json(json, Some((1_704_067_200_000, 1_735_603_200_000))).expect("chart");
     assert_eq!(chart.on_day(day(2024, 3, 1)), DayPrices::NoneListed);
     assert_eq!(chart.first_listed(), None);
+}
+
+#[test]
+fn a_price_of_the_same_week_stands_in_for_an_empty_day() {
+    let page = parse_page(US_5600X_730, "pcpartpicker.com");
+    let json = r#"[{"label":"Shop A","data":[[1717243200000,19999],[1720000000000,18999]]}]"#;
+    let chart = Chart::from_json(json, Some((1_704_067_200_000, 1_735_603_200_000))).expect("chart");
+    let ask = |d: Date| dated_price(site(b"US"), "g94BD3", &page, &chart, d, QuoteBasis::PriceHistory);
+    // Four days before the first price: the first price, dated with its real day (a later one).
+    let quote = quote(ask(day(2024, 5, 28)));
+    assert_eq!(quote.lowest, Money::new(19999, Currency::USD));
+    assert!(quote.date >= day(2024, 5, 29) && quote.date <= day(2024, 6, 4), "{}", quote.date);
+    // Three weeks before: still not listed.
+    assert!(matches!(ask(day(2024, 5, 10)), Ok(DatedPrice::NotYetListed { .. })));
+}
+
+#[test]
+fn an_earlier_copy_gives_its_latest_price_of_the_week_before() {
+    let page = parse_page(US_5600X_730, "pcpartpicker.com");
+    // Prices from 2024-06-01 on; the copy's chart ends on 2024-07-03.
+    let json = r#"[{"label":"Shop A","data":[[1717243200000,19999],[1720000000000,18999]]}]"#;
+    let chart = Chart::from_json(json, Some((1_704_067_200_000, 1_720_051_200_000))).expect("chart");
+    let ask = |newest: Date, oldest: Date| {
+        last_price_before(site(b"US"), "g94BD3", &page, &chart, newest, oldest, &QuoteBasis::PriceHistory)
+    };
+    let Some(DatedPrice::Price(found)) = ask(day(2024, 6, 20), day(2024, 6, 15)) else { panic!("no price") };
+    assert_eq!((found.date, found.lowest), (day(2024, 6, 20), Money::new(19999, Currency::USD)));
+    // Nothing older than the week is used.
+    assert!(ask(day(2024, 5, 20), day(2024, 5, 15)).is_none());
 }
 
 #[test]

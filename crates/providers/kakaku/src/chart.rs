@@ -10,7 +10,7 @@ use jiff::ToSpan;
 use regex::Regex;
 use std::sync::LazyLock;
 use wmpcw_core::extract::parse_price;
-use wmpcw_core::provider::MAX_HISTORY_GAP_DAYS;
+use wmpcw_core::provider::{MAX_HISTORY_GAP_DAYS, MAX_HISTORY_LOOKAHEAD_DAYS};
 use wmpcw_model::{Date, HistoryPoint, Money};
 
 use crate::parse::JPY;
@@ -45,7 +45,8 @@ pub struct Chart {
 #[derive(Clone, Debug, PartialEq)]
 pub enum DayAnswer {
     /// The price recorded on `date` (the last priced day at most [`MAX_HISTORY_GAP_DAYS`]
-    /// days before the day asked for).
+    /// days before the day asked for, else the first one at most
+    /// [`MAX_HISTORY_LOOKAHEAD_DAYS`] days after it).
     Price { date: Date, lowest_cents: i64, average_cents: i64 },
     /// The product was not listed yet on the day asked for.
     NotYetListed { first_listed: Date, first_price_cents: Option<i64> },
@@ -175,6 +176,9 @@ impl Chart {
     /// What the chart says about `day`.
     ///
     /// * the last priced row on or before `day`, at most [`MAX_HISTORY_GAP_DAYS`] old -> price;
+    /// * else, for a day inside the window, the first priced row at most
+    ///   [`MAX_HISTORY_LOOKAHEAD_DAYS`] days after it -> price, with that row's date (days before
+    ///   the window are left to an archived chart, which may have the exact day);
     /// * `day` before [`Chart::listing_start`] and before every priced row -> not yet listed;
     /// * otherwise no data, with the reason.
     pub fn answer(&self, day: Date) -> DayAnswer {
@@ -182,6 +186,13 @@ impl Chart {
             self.rows.iter().rev().filter(|r| r.date <= day).find_map(|r| r.prices.map(|p| (r.date, p)));
         if let Some((date, (low, avg))) = priced_before
             && (day - date).get_days() <= MAX_HISTORY_GAP_DAYS
+        {
+            return DayAnswer::Price { date, lowest_cents: low, average_cents: avg };
+        }
+        if self.window_start().is_some_and(|start| start <= day)
+            && let Some((date, (low, avg))) =
+                self.rows.iter().filter(|r| r.date > day).find_map(|r| r.prices.map(|p| (r.date, p)))
+            && (date - day).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS
         {
             return DayAnswer::Price { date, lowest_cents: low, average_cents: avg };
         }

@@ -175,6 +175,7 @@ impl PriceProvider for Mock {
 
     async fn history(&self, country: Country, product: &ProductRef) -> Result<PriceHistory, ProviderError> {
         self.log(format!("history:{country}:{}", product.id));
+        self.pause().await;
         self.history.get(&product.id).cloned().ok_or(ProviderError::Unsupported("price history"))
     }
 

@@ -57,8 +57,14 @@ fn specific_enough(text: &str, brand: Option<&str>) -> bool {
     model_number || words >= 2
 }
 
+/// A search text the way platforms write product names: `850 W` and `850 Watt` become `850W`
+/// (Geizhals finds nothing for a separate `W`).
+pub(crate) fn search_text(text: &str) -> String {
+    collapse_ws(&re!(r"(?i)\b(\d{2,4})\s*(?:watts?|w)\b").replace_all(text, "${1}W"))
+}
+
 fn push(out: &mut Vec<SearchQuery>, text: String, kind: QueryKind) {
-    let text = collapse_ws(&text);
+    let text = search_text(&text);
     if text.is_empty() || out.iter().any(|q| q.text.eq_ignore_ascii_case(&text)) {
         return;
     }

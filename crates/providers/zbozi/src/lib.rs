@@ -215,7 +215,7 @@ impl PriceProvider for Zbozi {
         );
         let response = self.fetch(Request::get(url).cache_for(OFFERS_TTL)).await?.ok_or(ProviderError::NotFound)?;
         let parsed = parse::parse_product(&response.body)?;
-        let stats = summarize_offers(&parsed.offers, OFFERS_KEPT).ok_or(ProviderError::NotFound)?;
+        let stats = summarize_offers(&parsed.offers, OFFERS_KEPT).ok_or(ProviderError::NoOffers)?;
         Ok(PriceQuote {
             product: parse::product_ref(slug),
             title: parsed.title,

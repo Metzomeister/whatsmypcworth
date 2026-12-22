@@ -156,6 +156,7 @@ texts! {
     StHistory => "Price history of {platform} · {date}", "Preisverlauf von {platform} · {date}";
     StArchive => "Web-archive copy of {date} · {platform}", "Web-Archiv-Kopie vom {date} · {platform}";
     StConverted => "converted from {currency} ({country})", "umgerechnet aus {currency} ({country})";
+    StOtherCountry => "price from another country ({country})", "Preis aus einem anderen Land ({country})";
     StNotYet => "Not on sale yet on that day", "An dem Tag noch nicht erhältlich";
     StFirstListed => "first listed {date}", "erstmals gelistet am {date}";
     StNoData => "No price known for that day", "Für den Tag ist kein Preis bekannt";
@@ -221,6 +222,8 @@ texts! {
     BasisArchive => "web archive", "Web-Archiv";
     ConversionNote => "Taken from the {country} market: {original}, converted at {rate} ({date}). An estimate.",
         "Vom Markt in {country} übernommen: {original}, umgerechnet mit {rate} ({date}). Eine Schätzung.";
+    OtherCountryNote => "Price from another country ({country}). An estimate.",
+        "Preis aus einem anderen Land ({country}). Eine Schätzung.";
     ArchiveNote => "Copy captured {date}", "Kopie vom {date}";
     OpenArchive => "Open the archived copy", "Archivierte Kopie öffnen";
     FactKind => "Kind", "Art";
@@ -502,6 +505,12 @@ const SUMMARY_DE: &[(&str, &str)] = &[
     ("Add-in card", "Steckkarte"),
     ("Add-in device", "Zusatzgerät"),
     ("exact retail product unknown", "genaues Handelsprodukt unbekannt"),
+    ("Optical drive", "Optisches Laufwerk"),
+    ("drive", "Laufwerk"),
+    ("drive model not recognised", "Laufwerksmodell nicht erkannt"),
+    ("the RAID driver hides the exact model", "der RAID-Treiber verbirgt das genaue Modell"),
+    ("Samsung OEM drive", "OEM-Laufwerk von Samsung"),
+    ("Kioxia OEM client drive, no retail part number", "OEM-Laufwerk von Kioxia, ohne Teilenummer für den Handel"),
 ];
 
 /// Translates one part of a summary; `None` when it is not known (it is then shown as it is).
@@ -522,6 +531,19 @@ fn summary_part_de(part: &str) -> Option<String> {
     }
     if let Some(cs) = part.strip_prefix("Chipset ") {
         return Some(format!("Chipsatz {cs}"));
+    }
+    if let Some(bus) = part.strip_suffix(" drive").filter(|b| matches!(*b, "NVMe" | "SATA" | "SAS" | "USB")) {
+        return Some(format!("{bus}-Laufwerk"));
+    }
+    if let Some(brand) = part.strip_suffix(" OEM drive, no retail part number") {
+        return Some(format!("OEM-Laufwerk von {brand}, ohne Teilenummer für den Handel"));
+    }
+    if let Some(retail) = part.strip_prefix("Samsung OEM drive, retail equivalent ") {
+        // e.g. `970 EVO class (PM981)`
+        return Some(format!("OEM-Laufwerk von Samsung, vergleichbar mit {}", retail.replacen(" class", "", 1)));
+    }
+    if let Some(model) = part.strip_prefix("WD OEM drive (").and_then(|r| r.strip_suffix("), not sold at retail")) {
+        return Some(format!("OEM-Laufwerk von WD ({model}), nicht im Handel erhältlich"));
     }
     if let Some(p) = part.strip_suffix(" OEM card, not sold separately") {
         return Some(format!("{p}-OEM-Karte, nicht einzeln erhältlich"));
@@ -590,6 +612,21 @@ mod tests {
         assert_eq!(summary_text(Lang::En, "6 cores · 12 threads"), "6 cores · 12 threads");
         assert_eq!(summary_text(Lang::De, "2 x 16 GB · DDR5"), "2 x 16 GB · DDR5");
         assert_eq!(raw_label(Lang::De, "Entered text"), "Eingegebener Text");
+        for (en, de) in [
+            ("Optical drive", "Optisches Laufwerk"),
+            ("1 TB · NVMe drive · drive model not recognised", "1 TB · NVMe-Laufwerk · Laufwerksmodell nicht erkannt"),
+            ("SK hynix OEM drive, no retail part number", "OEM-Laufwerk von SK hynix, ohne Teilenummer für den Handel"),
+            (
+                "Samsung OEM drive, retail equivalent 970 EVO class (PM981)",
+                "OEM-Laufwerk von Samsung, vergleichbar mit 970 EVO (PM981)",
+            ),
+            (
+                "WD OEM drive (PC SN730), not sold at retail",
+                "OEM-Laufwerk von WD (PC SN730), nicht im Handel erhältlich",
+            ),
+        ] {
+            assert_eq!(summary_text(Lang::De, en), de);
+        }
     }
 
     #[test]

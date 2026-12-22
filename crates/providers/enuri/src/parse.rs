@@ -214,7 +214,8 @@ pub(crate) struct Catalog {
 /// Reads a catalog page.
 ///
 /// Prices come from the shop list when it is present, otherwise only the JSON-LD aggregate is
-/// available. A page with neither is a [`ProviderError::Parse`].
+/// available. A page that describes the product but has neither is [`ProviderError::NoOffers`]
+/// (discontinued or sold out); without a product block it is a [`ProviderError::Parse`].
 pub(crate) fn parse_catalog(html: &str) -> Result<Catalog, ProviderError> {
     let blocks = json_ld_blocks(html);
     let product = blocks.iter().find(|b| b.get("@type").and_then(Value::as_str) == Some("Product"));
@@ -241,6 +242,9 @@ pub(crate) fn parse_catalog(html: &str) -> Result<Catalog, ProviderError> {
     let text = rsc_text(html);
     let (offers, list_total) = shop_offers(&text);
     if offers.is_empty() && ld_low.is_none() {
+        if product.is_some_and(|p| p.get("name").and_then(Value::as_str).is_some_and(|n| !n.trim().is_empty())) {
+            return Err(ProviderError::NoOffers);
+        }
         return Err(ProviderError::parse("enuri catalog page without prices (no priceList, no JSON-LD lowPrice)"));
     }
     Ok(Catalog { title, image_url, ld_low, offer_count: list_total.or(ld_count), offers })
@@ -532,6 +536,9 @@ mod tests {
     #[test]
     fn catalog_without_prices_is_a_parse_error() {
         assert!(matches!(parse_catalog("<html><head><title>X</title></head></html>"), Err(ProviderError::Parse(_))));
+        // The product is described, but nobody sells it.
+        let unsold = r#"<script type="application/ld+json">{"@type":"Product","name":"AMD Ryzen 5"}</script>"#;
+        assert!(matches!(parse_catalog(unsold), Err(ProviderError::NoOffers)));
     }
 
     #[test]

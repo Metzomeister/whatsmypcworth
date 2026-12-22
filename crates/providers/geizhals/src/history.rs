@@ -25,11 +25,8 @@ use crate::site::Site;
 /// The only `days` value that returns the whole history.
 pub const ALL_DAYS: u32 = 9999;
 
-/// How many days after the end of the series a requested day may lie and still get the last
-/// recorded price (the series ends with yesterday; "today" is not in it yet).
-const MAX_DAYS_AFTER_SERIES: i32 = 2;
-
-/// How many days before a day without a price the nearest earlier priced day may lie.
+/// How many days before a day without a price (or after the end of the series) the nearest
+/// earlier priced day may lie.
 const MAX_DAYS_BACK: i32 = 7;
 
 /// A priced run of at most this many days after a long gap may be a lone outlier.
@@ -37,6 +34,9 @@ const OUTLIER_MAX_RUN_DAYS: usize = 3;
 
 /// Minimum number of days without a price before such a run counts as an outlier.
 const OUTLIER_MIN_GAP_DAYS: i32 = 30;
+
+/// Another priced run at most this many days away with a similar price confirms a suspicious run.
+const OUTLIER_CONFIRM_DAYS: i32 = 30;
 
 /// Request body of the history endpoint.
 #[derive(Debug, Serialize, PartialEq)]
@@ -110,12 +110,12 @@ pub fn parse_history(body: &str) -> Result<Series, ProviderError> {
     }
     days.sort_by_key(|(d, _)| *d);
     days.dedup_by_key(|(d, _)| *d);
-    drop_lone_outliers(&mut days);
+    let current_best = meta.and_then(|m| m.get("current_best")).and_then(json_cents).filter(|c| *c > 0);
+    drop_lone_outliers(&mut days, current_best);
 
     let meta_day =
         |name: &str| meta.and_then(|m| m.get(name)).and_then(serde_json::Value::as_i64).and_then(day_of_seconds);
     let first_listed = meta_day("first_ts").or_else(|| days.first().map(|(d, _)| *d));
-    let current_best = meta.and_then(|m| m.get("current_best")).and_then(json_cents).filter(|c| *c > 0);
     Ok(Series { days, first_listed, current_best })
 }
 
@@ -157,8 +157,8 @@ impl Series {
     /// * before the first listing -> the first priced day when it is within the look-ahead,
     ///   else `NotYetListed` (with the first recorded price when it lies within 31 days of the
     ///   listing date);
-    /// * up to two days after the last day of the series, while the product is still offered,
-    ///   the same fall-back applies; later days and delisted products -> `NoData`.
+    /// * after the last day of the series the same look-back applies, also for products without
+    ///   offers now; more than `MAX_DAYS_BACK` days after it -> `NoData`.
     pub fn price_on(&self, date: Date) -> DayPrice {
         let first_priced = self.days.iter().find_map(|(d, p)| p.map(|p| (*d, p)));
         if let Some(first_listed) = self.first_listed
@@ -175,11 +175,8 @@ impl Series {
         let Some(&(last_day, _)) = self.days.last() else {
             return DayPrice::NoData("Geizhals has no price history for this product".into());
         };
-        if date > last_day {
-            let gap = (date - last_day).get_days();
-            if self.current_best.is_none() || gap > MAX_DAYS_AFTER_SERIES {
-                return DayPrice::NoData(format!("Geizhals recorded no price after {last_day}"));
-            }
+        if (date - last_day).get_days() > MAX_DAYS_BACK {
+            return DayPrice::NoData(format!("Geizhals recorded no price after {last_day}"));
         }
         // `at` = number of rows on or before `date`.
         let at = self.days.partition_point(|(d, _)| *d <= date);
@@ -204,8 +201,47 @@ impl Series {
 
 /// Nulls a short priced run that follows a long gap and sits far from the prices before the
 /// gap (a lone marketplace offer for a product that is no longer sold normally).
-fn drop_lone_outliers(days: &mut [(Date, Option<i64>)]) {
+///
+/// A run that something confirms is kept, because the price level has really changed: another
+/// priced run at most `OUTLIER_CONFIRM_DAYS` away with a similar price, or, for a run that
+/// reaches the end of the series, a similar `current_best`.
+fn drop_lone_outliers(days: &mut [(Date, Option<i64>)], current_best: Option<i64>) {
+    let runs = priced_runs(days);
     let mut last_kept: Option<usize> = None;
+    for (n, run) in runs.iter().enumerate() {
+        if let Some(p) = last_kept
+            && run.end - run.start <= OUTLIER_MAX_RUN_DAYS
+            && (days[run.start].0 - days[p].0).get_days() - 1 >= OUTLIER_MIN_GAP_DAYS
+        {
+            let reference = median(days[..=p].iter().rev().filter_map(|(_, c)| *c).take(30).collect());
+            let far = days[run.start..run.end].iter().all(|(_, c)| c.is_some_and(|c| !similar(c, reference)));
+            // Runs are ascending and do not overlap, so one of the two distances is negative.
+            let confirmed_by_run = runs.iter().enumerate().any(|(m, other)| {
+                let after = (days[other.start].0 - days[run.end - 1].0).get_days();
+                let before = (days[run.start].0 - days[other.end - 1].0).get_days();
+                m != n && after.max(before) <= OUTLIER_CONFIRM_DAYS && similar(run.median, other.median)
+            });
+            let confirmed_today = run.end == days.len() && current_best.is_some_and(|best| similar(run.median, best));
+            if far && !confirmed_by_run && !confirmed_today {
+                for row in &mut days[run.start..run.end] {
+                    row.1 = None;
+                }
+                continue;
+            }
+        }
+        last_kept = Some(run.end - 1);
+    }
+}
+
+/// Consecutive rows with a price: `start..end` and their median price.
+struct PricedRun {
+    start: usize,
+    end: usize,
+    median: i64,
+}
+
+fn priced_runs(days: &[(Date, Option<i64>)]) -> Vec<PricedRun> {
+    let mut runs = Vec::new();
     let mut i = 0;
     while i < days.len() {
         if days[i].1.is_none() {
@@ -216,21 +252,19 @@ fn drop_lone_outliers(days: &mut [(Date, Option<i64>)]) {
         while i < days.len() && days[i].1.is_some() {
             i += 1;
         }
-        let end = i;
-        if let Some(p) = last_kept
-            && end - start <= OUTLIER_MAX_RUN_DAYS
-            && (days[start].0 - days[p].0).get_days() - 1 >= OUTLIER_MIN_GAP_DAYS
-        {
-            let mut reference: Vec<i64> = days[..=p].iter().rev().filter_map(|(_, c)| *c).take(30).collect();
-            reference.sort_unstable();
-            let median = reference[reference.len() / 2];
-            if days[start..end].iter().all(|(_, c)| c.is_some_and(|c| c > 2 * median || c * 2 < median)) {
-                for row in &mut days[start..end] {
-                    row.1 = None;
-                }
-                continue;
-            }
-        }
-        last_kept = Some(end - 1);
+        let prices = days[start..i].iter().filter_map(|(_, c)| *c).collect();
+        runs.push(PricedRun { start, end: i, median: median(prices) });
     }
+    runs
+}
+
+/// The (upper) median of a non-empty list.
+fn median(mut prices: Vec<i64>) -> i64 {
+    prices.sort_unstable();
+    prices[prices.len() / 2]
+}
+
+/// `true` when neither price is more than twice the other.
+fn similar(a: i64, b: i64) -> bool {
+    a <= 2 * b && b <= 2 * a
 }

@@ -169,6 +169,8 @@ struct Engine {
     next_seq: u64,
     /// Last final pricing per component (for `LoadHistory`).
     last: HashMap<ComponentId, ComponentPricing>,
+    /// The price-history request of a component in flight (the newest one only).
+    history_tasks: HashMap<ComponentId, JoinHandle<()>>,
     scanning: bool,
     /// The region lookup in flight, if any.
     detecting: Option<u64>,
@@ -206,6 +208,7 @@ impl Engine {
             tasks: HashMap::new(),
             next_seq: 0,
             last: HashMap::new(),
+            history_tasks: HashMap::new(),
             scanning: false,
             detecting: None,
             detect_counter: 0,
@@ -241,7 +244,10 @@ impl Engine {
             Msg::PricingDone { seq, component, pricing } => {
                 if self.tasks.get(&component).is_some_and(|t| t.seq == seq) {
                     self.tasks.remove(&component);
-                    self.last.insert(component, pricing);
+                    self.last.insert(component.clone(), pricing.clone());
+                    // Reported only now, so that a `LoadHistory` sent in reply finds the product
+                    // in `last`; `Busy(false)` still follows (see `run`).
+                    self.gate.pricing(seq, &component, self.generation, pricing);
                 }
                 if self.tasks.is_empty() {
                     self.save_if_matches_changed();
@@ -283,6 +289,7 @@ impl Engine {
             }
             Command::Reprice { component } => {
                 if let Some(c) = self.find(&component).cloned() {
+                    self.run = self.new_run();
                     self.price_component(&c);
                 }
             }
@@ -434,6 +441,10 @@ impl Engine {
             if let Some(q) = self.state.quantity(&c.id.0, &c.name) {
                 c.quantity = q.max(1);
             }
+            // The user chose the exact product of a part the scan could not name.
+            if c.skip == Some(SkipReason::Unidentified) && self.state.pin(&c.id.0, &c.name).is_some() {
+                c.skip = None;
+            }
             if self.state.is_excluded(&c.id.0, &c.name) {
                 c.skip = Some(SkipReason::ExcludedByUser);
             }
@@ -464,6 +475,7 @@ impl Engine {
         if let Some(id) = reprice
             && let Some(c) = self.find(id).cloned()
         {
+            self.run = self.new_run();
             self.price_component(&c);
         }
     }
@@ -549,6 +561,20 @@ impl Engine {
 
     // ---- pricing ----------------------------------------------------------------------------
 
+    /// Shared state for a pricing run. A part priced again on the user's request gets a new one,
+    /// so that a platform that blocked earlier is asked again (`Http` knows when its cool-down
+    /// ends and refuses without network until then).
+    fn new_run(&self) -> Arc<Run> {
+        let events = self.events.clone();
+        Arc::new(Run::new(move |info, host| {
+            events.notice(
+                NoticeLevel::Warning,
+                "provider-blocked",
+                format!("{} ({host}) is refusing automated requests right now and is skipped for a while.", info.name),
+            );
+        }))
+    }
+
     /// Starts a new pricing run: aborts the old one, reports the new context, prices everything.
     fn new_generation(&mut self) {
         let Some(region) = self.region else { return };
@@ -558,15 +584,11 @@ impl Engine {
         for (_, task) in self.tasks.drain() {
             task.handle.abort();
         }
+        for (_, history) in self.history_tasks.drain() {
+            history.abort();
+        }
         self.generation += 1;
-        let events = self.events.clone();
-        self.run = Arc::new(Run::new(move |info, host| {
-            events.notice(
-                NoticeLevel::Warning,
-                "provider-blocked",
-                format!("{} ({host}) is refusing automated requests right now and is skipped for a while.", info.name),
-            );
-        }));
+        self.run = self.new_run();
         let mut context = self.pricer.context(region.country, self.date);
         context.generation = self.generation;
         context.region = region;
@@ -581,6 +603,14 @@ impl Engine {
         self.gate.set(id, None);
         if let Some(task) = self.tasks.remove(id) {
             task.handle.abort();
+        }
+        self.stop_history(id);
+    }
+
+    /// Drops a running price-history request: its answer would belong to an earlier product.
+    fn stop_history(&mut self, id: &ComponentId) {
+        if let Some(history) = self.history_tasks.remove(id) {
+            history.abort();
         }
     }
 
@@ -598,6 +628,8 @@ impl Engine {
         if let Some(old) = self.tasks.remove(&component.id) {
             old.handle.abort();
         }
+        self.stop_history(&component.id);
+        self.last.remove(&component.id);
         let generation = self.generation;
         if let Some(reason) = component.skip {
             let pricing = ComponentPricing { matched: None, state: PriceState::Done(PriceStatus::Skipped(reason)) };
@@ -617,10 +649,9 @@ impl Engine {
         };
         let pricer = self.pricer.clone();
         let run = Arc::clone(&self.run);
-        let gate = self.gate.clone();
         let component = component.clone();
         let id = component.id.clone();
-        let progress_gate = gate.clone();
+        let progress_gate = self.gate.clone();
         let progress_id = id.clone();
         let inner = tokio::spawn(async move {
             let on_progress = move |p: ComponentPricing| progress_gate.pricing(seq, &progress_id, generation, p);
@@ -641,7 +672,7 @@ impl Engine {
                     }
                 }
             };
-            gate.pricing(seq, &task_id, generation, pricing.clone());
+            // The engine loop reports the final state (see `handle`).
             if let Some(tx) = back.upgrade() {
                 let _ = tx.send(Msg::PricingDone { seq, component: task_id, pricing });
             }
@@ -689,7 +720,7 @@ impl Engine {
         });
     }
 
-    fn load_history(&self, id: ComponentId) {
+    fn load_history(&mut self, id: ComponentId) {
         let events = self.events.clone();
         let Some(region) = self.region else {
             events.emit(Event::History { component: id, result: Err("the region is not known yet".into()) });
@@ -715,10 +746,13 @@ impl Engine {
         };
         let pricer = self.pricer.clone();
         let date = self.date;
-        tokio::spawn(async move {
+        self.stop_history(&id);
+        let task_id = id.clone();
+        let handle = tokio::spawn(async move {
             let result = pricer.history_in(&product, region.country, market, region.country.currency(), date).await;
-            events.emit(Event::History { component: id, result });
+            events.emit(Event::History { component: task_id, result });
         });
+        self.history_tasks.insert(id, handle);
     }
 
     // ---- saving -------------------------------------------------------------------------------

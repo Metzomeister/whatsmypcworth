@@ -485,7 +485,7 @@ impl PriceProvider for Zol {
     }
 
     /// Price page + overview: offers of web shops and Beijing dealers, else the nationwide
-    /// dealer range, else the reference price. A product showing no price at all is `NotFound`.
+    /// dealer range, else the reference price. A product showing no price at all is `NoOffers`.
     async fn current(&self, country: Country, product: &ProductRef) -> Result<PriceQuote, ProviderError> {
         serves(country)?;
         let id = product_id(product)?;
@@ -499,7 +499,7 @@ impl PriceProvider for Zol {
         let Some(value) = page_value(Some(&price_page), overview.as_ref()) else {
             let status = overview.as_ref().and_then(|p| p.reference.clone()).or(price_page.reference.clone());
             log::info!("zol: {id} shows no price ({status:?})");
-            return Err(ProviderError::NotFound);
+            return Err(ProviderError::NoOffers);
         };
         let title = overview.as_ref().and_then(|p| p.title.clone()).or(price_page.title.clone());
         let listed_picture = overview.as_ref().and_then(|p| p.image_url.clone());

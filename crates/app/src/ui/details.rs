@@ -182,8 +182,9 @@ fn price_section(app: &App, ui: &mut Ui, component: &Component, style: NumberSty
         ui.add_space(space::XS);
         let rate =
             format!("1 {} = {:.4} {}", conv.original_lowest.currency.code(), conv.rate, q.lowest.currency.code());
+        let same_currency = conv.original_lowest.currency == q.lowest.currency;
         let text = fill(
-            T::ConversionNote.get(lang),
+            if same_currency { T::OtherCountryNote } else { T::ConversionNote }.get(lang),
             &[
                 ("country", i18n::country_name(lang, &conv.source_country)),
                 ("original", &conv.original_lowest.format(conv.source_country.number_style())),

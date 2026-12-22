@@ -231,7 +231,7 @@ mod tests {
         let gpu = parse_pchome_search(GPU).unwrap();
         assert_eq!(gpu.len(), 7);
         let product = SearchProduct::new("RTX 3070", Some(ComponentKind::Gpu)).unwrap();
-        assert!(matches!(quote(&gpu, &product, Pchome::product_ref(&product)), Err(ProviderError::NotFound)));
+        assert!(matches!(quote(&gpu, &product, Pchome::product_ref(&product)), Err(ProviderError::NoOffers)));
         // `B550-F` finds B550M boards: other models.
         let boards = parse_pchome_search(BOARD).unwrap();
         let product = SearchProduct::new("ASUS ROG STRIX B550-F", Some(ComponentKind::Motherboard)).unwrap();

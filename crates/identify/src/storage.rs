@@ -20,6 +20,8 @@ pub(crate) struct DriveModel {
     pub oem: Option<String>,
     /// The naming was not recognised.
     pub unknown: bool,
+    /// The model string looks cut off (a 16-character SCSI field): the series suffix is missing.
+    pub truncated: bool,
 }
 
 /// Decimal GB from a byte size, snapped to the common marketed sizes when within 8 %.
@@ -108,11 +110,24 @@ pub(crate) fn parse(raw_model: &str, gb: Option<u64>) -> DriveModel {
         mpn,
         oem: None,
         unknown: false,
+        truncated: false,
     };
 
     // Samsung retail: "Samsung SSD 970 EVO Plus 1TB", "Samsung SSD 990 PRO with Heatsink 2TB"
     if let Some(c) = re!(r"^SAMSUNG SSD (\d{3,4})\s*(EVO PLUS|EVO|PRO PLUS|PRO|QVO)?\b").captures(&up) {
         let series = collapse_ws(&format!("{} {}", &c[1], c.get(2).map_or("", |m| m.as_str())));
+        // No suffix and no capacity: the 16-character SCSI inquiry field cut "... 980 PRO 1TB" off.
+        // "980" would then be priced as the cheaper non-PRO drive, so leave the choice to the user.
+        if c.get(2).is_none() && !re!(r"\d+\s*(GB|TB)\b").is_match(&up) {
+            return DriveModel {
+                vendor: Some("Samsung".into()),
+                name: format!("Samsung SSD {}", &c[1]),
+                mpn: None,
+                oem: None,
+                unknown: true,
+                truncated: true,
+            };
+        }
         let gb = gb.or_else(|| {
             re!(r"(\d+)\s*(GB|TB)\b").captures(&up).and_then(|m| {
                 let n: u64 = m[1].parse().ok()?;
@@ -127,7 +142,7 @@ pub(crate) fn parse(raw_model: &str, gb: Option<u64>) -> DriveModel {
         return dm("Samsung", with_cap(&format!("Samsung {disp}"), gb), mpn);
     }
     // Samsung OEM: "SAMSUNG MZVLB512HAJQ-000L7"
-    if let Some(c) = re!(r"^(?:SAMSUNG\s+)?(MZ[0-9A-Z]{3,5}\d{3}[0-9A-Z]{4,5}-[0-9A-Z]{5})$").captures(&up) {
+    if let Some(c) = re!(r"^(?:SAMSUNG\s+)?(MZ[0-9A-Z]{3,5}(?:\d{3}|\dT\d)[0-9A-Z]{4,5}-[0-9A-Z]{5})$").captures(&up) {
         let pn = c[1].to_string();
         let mut d = dm("Samsung", format!("Samsung {pn}"), Some(pn.clone()));
         d.oem = Some(match samsung_oem_equivalent(&pn) {
@@ -215,7 +230,7 @@ pub(crate) fn parse(raw_model: &str, gb: Option<u64>) -> DriveModel {
         Some(v) if !up.starts_with(&v.to_ascii_uppercase()) => format!("{v} {s}"),
         _ => s,
     };
-    DriveModel { vendor, name, mpn: None, oem: None, unknown: true }
+    DriveModel { vendor, name, mpn: None, oem: None, unknown: true, truncated: false }
 }
 
 /// Marketing series a retail part number belongs to (for titles that omit the number).
@@ -316,6 +331,13 @@ pub(crate) fn draft(disk: &RawDisk, count: u32) -> Option<Draft> {
     {
         summary.push(series);
     }
+    if model.truncated {
+        d.skip = Some(SkipReason::Unidentified);
+        d.identity = IdentityQuality::Unknown;
+        summary.push("the RAID driver hides the exact model".into());
+        d.summary = summary.join(" · ");
+        return Some(d);
+    }
     d.identity = match (&model.mpn, model.unknown) {
         (_, true) => IdentityQuality::Generic,
         (Some(pn), _) if model.vendor.as_deref() != Some("Samsung") || !pn.starts_with("MZ-") => IdentityQuality::Exact,
@@ -377,6 +399,15 @@ mod tests {
     fn models() {
         let p = parse("Samsung SSD 970 EVO Plus 1TB", Some(1000));
         assert_eq!((p.name.as_str(), p.mpn.as_deref()), ("Samsung 970 EVO Plus 1TB", Some("MZ-V7S1T0")));
+        let p = parse("Samsung SSD 980 ", Some(1000));
+        assert!(p.truncated && p.unknown && p.mpn.is_none());
+        let p = parse("Samsung SSD 980 PRO 1TB", Some(1000));
+        assert!(!p.truncated && p.mpn.as_deref() == Some("MZ-V8P1T0"));
+        for pn in ["MZVL21T0HCLR-00BL7", "MZVLB1T0HBLR-000L7"] {
+            let p = parse(&format!("SAMSUNG {pn}"), Some(1000));
+            assert_eq!(p.mpn.as_deref(), Some(pn));
+            assert!(p.oem.is_some(), "{pn}");
+        }
         let p = parse("WDS100T3X0C-00SJG0", Some(1000));
         assert_eq!((p.name.as_str(), p.mpn.as_deref()), ("WD WDS100T3X0C", Some("WDS100T3X0C")));
         let p = parse("KINGSTON SA400S37240G", Some(240));

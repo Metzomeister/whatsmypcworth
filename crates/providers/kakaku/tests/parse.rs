@@ -268,7 +268,7 @@ fn item_page_without_offers() {
     assert_eq!(page.low_price_cents, None);
     assert!(page.offers.is_empty());
     let err = quote_from_page(&page, parse::product_ref("K0001259406"), d(2026, 12, 19)).unwrap_err();
-    assert!(matches!(err, wmpcw_core::ProviderError::NotFound), "{err:?}");
+    assert!(matches!(err, wmpcw_core::ProviderError::NoOffers), "{err:?}");
 }
 
 #[test]
@@ -360,6 +360,14 @@ fn archived_chart_12400f_not_yet_listed() {
         chart.answer(d(2021, 6, 18)),
         DayAnswer::NotYetListed { first_listed: d(2022, 1, 5), first_price_cents: Some(2_480_000) }
     );
+    // The week before the first price takes that price with its real date, earlier days do not.
+    for day in [d(2021, 12, 29), d(2022, 1, 4)] {
+        assert_eq!(
+            chart.answer(day),
+            DayAnswer::Price { date: d(2022, 1, 5), lowest_cents: 2_480_000, average_cents: 2_519_700 }
+        );
+    }
+    assert!(matches!(chart.answer(d(2021, 12, 28)), DayAnswer::NotYetListed { .. }));
 }
 
 #[test]
@@ -394,6 +402,30 @@ fn relisted_product_is_not_called_new() {
     let history = history_from_chart(&chart, parse::product_ref("K0001306492"));
     assert_eq!(history.first_listed, None);
     assert_eq!(history.points.len(), 171);
+}
+
+#[test]
+fn a_price_from_the_following_week_needs_a_day_inside_the_window() {
+    // Priced on 2025-03-01, then again on 2025-04-10.
+    let rows: Vec<String> = (0..=40)
+        .map(|offset| {
+            let day = d(2025, 3, 1).checked_add(jiff::Span::new().days(offset)).unwrap().strftime("%Y/%m/%d");
+            match offset {
+                0 | 40 => format!("{{date:'{day}', aveprice:{}, lowprice:{}}}", 200 + offset, 100 + offset),
+                _ => format!("{{date:'{day}'}}"),
+            }
+        })
+        .collect();
+    let chart = parse_chart(&format!("var chartData = [\n{}\n];", rows.join(",\n"))).unwrap();
+    assert_eq!(
+        chart.answer(d(2025, 4, 3)),
+        DayAnswer::Price { date: d(2025, 4, 10), lowest_cents: 14_000, average_cents: 24_000 }
+    );
+    assert!(matches!(chart.answer(d(2025, 4, 2)), DayAnswer::NoData(_)));
+    // Within the look-back the earlier price wins.
+    assert!(matches!(chart.answer(d(2025, 3, 20)), DayAnswer::Price { date, .. } if date == d(2025, 3, 1)));
+    // Before the window an archived chart may have the exact day.
+    assert!(matches!(chart.answer(d(2025, 2, 27)), DayAnswer::NoData(_)));
 }
 
 #[test]

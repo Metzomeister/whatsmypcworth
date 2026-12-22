@@ -128,6 +128,11 @@ pub fn manual_component(id: ComponentId, kind: ComponentKind, text: &str, quanti
     }
 }
 
+/// Text typed by the user in the spelling the platforms' searches understand (`850 W` -> `850W`).
+pub fn search_text(text: &str) -> String {
+    plan::search_text(text)
+}
+
 /// The searches to try for a component, most specific first (part number, then brand + model,
 /// then generic class). Empty for components that cannot be searched.
 pub fn search_plan(component: &Component) -> Vec<SearchQuery> {

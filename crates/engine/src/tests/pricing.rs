@@ -211,6 +211,35 @@ async fn pinned_product_is_used_without_searching() {
 }
 
 #[tokio::test]
+async fn a_pin_without_history_gets_its_past_price_from_another_platform() {
+    let eur = Currency::EUR;
+    let day = date(2024, 6, 18);
+    let pin = MatchedProduct {
+        product: super::mock::product("shop", "42"),
+        title: CPU_TITLE.into(),
+        image_url: None,
+        score: 100,
+        pinned: true,
+    };
+    let (_, shop) = share(Mock::new("shop", &[("DE", "EUR")], HistoryDepth::None));
+    let queries = wmpcw_identify::search_plan(&wmpcw_identify::manual_component(
+        ComponentId::new("cpu-0"),
+        ComponentKind::Cpu,
+        CPU_TITLE,
+        1,
+    ));
+    let mut mock = Mock::new("hist", &[("DE", "EUR")], HistoryDepth::Full);
+    for q in &queries {
+        mock = mock.on_search(&q.text, vec![hit("hist", "7", CPU_TITLE)]);
+    }
+    let (_, hist) = share(mock.on_date("7", DatedPrice::Price(dated_quote("hist", "7", eur, 29_024, day))));
+    let req = PriceRequest { pinned: Some(pin), date: Some(day), ..request(Country::DE) };
+    let (result, _) = run(&pricer(vec![shop, hist]), &cpu(), &req).await;
+    assert_eq!(priced(&result).lowest, money(29_024, eur));
+    assert!(result.matched.unwrap().pinned);
+}
+
+#[tokio::test]
 async fn pinned_product_of_an_unknown_platform_fails() {
     let pricer = pricer(vec![]);
     let pin = MatchedProduct {

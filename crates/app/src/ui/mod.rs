@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use wmpcw_model::{Backend, Command, ComponentId, ComponentKind, Country, Date, Event, Totals, Waker};
+use wmpcw_model::{Backend, Command, ComponentId, ComponentKind, Country, Date, Event, PriceState, Totals, Waker};
 
 /// Widest the content column grows; wider windows get side margins.
 const MAX_CONTENT_WIDTH: f32 = 1160.0;
@@ -285,11 +285,13 @@ impl App {
         self.dialog = Some(Dialog::Details(id));
     }
 
-    /// Asks for the price history of a component once it has a matched product. Called while
+    /// Asks for the price history of a component once it is priced (the engine knows its product
+    /// and the market of the price only then). Called while
     /// its details are open, so a match that arrives later (or a new run, which forgets all
     /// histories) still gets its chart.
     pub(crate) fn ensure_history(&mut self, id: &ComponentId) {
-        let has_product = self.model.pricing_of(id).is_some_and(|p| p.matched.is_some());
+        let has_product =
+            self.model.pricing_of(id).is_some_and(|p| p.matched.is_some() && matches!(p.state, PriceState::Done(_)));
         if has_product && !self.model.history.contains_key(id) {
             self.model.history.insert(id.clone(), HistoryState::Loading);
             self.model.revision += 1;
@@ -400,6 +402,8 @@ impl App {
     /// One frame of the whole window.
     fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        // The window may stay open past midnight.
+        self.today = jiff::ZonedDateTime::now().date();
         self.drain_events(&ctx);
         self.shortcuts(&ctx);
         header::show(self, ui);

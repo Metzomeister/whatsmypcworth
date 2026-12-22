@@ -328,7 +328,7 @@ mod tests {
         assert_eq!(c[0].score, 0);
 
         let other = SearchProduct::new("Ryzen 5 5600XT", Some(ComponentKind::Cpu)).unwrap();
-        assert!(matches!(quote(&listings, &other, Biggo::product_ref(&other)), Err(ProviderError::NotFound)));
+        assert!(matches!(quote(&listings, &other, Biggo::product_ref(&other)), Err(ProviderError::NoOffers)));
     }
 
     #[test]

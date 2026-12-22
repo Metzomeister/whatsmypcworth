@@ -3,7 +3,7 @@
 
 use wmpcw_model::{ComponentKind, Currency, Date, Money};
 use wmpcw_provider_zol::list::{self, ListItem};
-use wmpcw_provider_zol::page::{ProductPage, Reference, decode, parse_product_page};
+use wmpcw_provider_zol::page::{ProductPage, Reference, SeriesPoint, decode, parse_product_page};
 use wmpcw_provider_zol::value::{SeriesKind, ValueSource, page_series_value, page_value};
 use wmpcw_provider_zol::{catalog, image, urls};
 
@@ -523,4 +523,29 @@ fn stale_reference_series_is_not_used() {
     let archived = page("price_wb20220118_5600x_1342305.gbk.html");
     assert!(wmpcw_provider_zol::value::reference_credible(&archived));
     assert!(wmpcw_provider_zol::value::reference_credible(&page("price_wb20210117_tomahawk_1327581.gbk.html")));
+}
+
+#[test]
+fn series_starting_within_the_following_week_is_used() {
+    let point = |day: &str, yuan: i64| SeriesPoint { date: d(day), cents: yuan * 100 };
+    let captured = d("2019-04-20");
+    let p = ProductPage {
+        jd_series: vec![point("2019-03-24", 1969), point("2019-03-25", 1969)],
+        reference_series: vec![point("2019-03-20", 2099), point("2019-03-22", 2099)],
+        ..ProductPage::default()
+    };
+    // JD's first price is at most seven days later ...
+    assert_eq!(page_series_value(&p, captured, d("2019-03-17")), Some((SeriesKind::Jd, d("2019-03-24"), 196_900)));
+    // ... or only the reference series is ...
+    assert_eq!(
+        page_series_value(&p, captured, d("2019-03-13")),
+        Some((SeriesKind::Reference, d("2019-03-20"), 209_900))
+    );
+    // ... or neither.
+    assert_eq!(page_series_value(&p, captured, d("2019-03-12")), None);
+    // A reference value for the day itself beats a later JD price.
+    assert_eq!(
+        page_series_value(&p, captured, d("2019-03-21")),
+        Some((SeriesKind::Reference, d("2019-03-21"), 209_900))
+    );
 }

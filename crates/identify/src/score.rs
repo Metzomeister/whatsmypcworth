@@ -166,10 +166,15 @@ fn packaging(c: &Component, t: &Title) -> i32 {
     let pack = re!(
         r"(?:\b(\d{1,3})\s*(?:er[- ]?pack|-?pack|pcs|stück|stk|units?|pieces|piece)\b|(\d{1,3})\s*(?:ユニット|個セット|個入|台セット))"
     );
+    let pack_count = |cap: &regex::Captures| -> u32 {
+        cap.get(1).or_else(|| cap.get(2)).and_then(|m| m.as_str().parse().ok()).unwrap_or(1)
+    };
+    // a pack the user asked for is not a penalty
+    let wanted_pack = pack.captures(&normalise_text(&c.name)).map(|cap| pack_count(&cap));
     for cap in pack.captures_iter(&t.low) {
-        let n: u32 = cap.get(1).or_else(|| cap.get(2)).and_then(|m| m.as_str().parse().ok()).unwrap_or(1);
+        let n = pack_count(&cap);
         let kit_modules = if c.kind == ComponentKind::Memory { memory_unit(c).map_or(0, |u| u.modules) } else { 0 };
-        if n >= 2 && n != kit_modules {
+        if n >= 2 && n != kit_modules && Some(n) != wanted_pack {
             p += 50;
             break;
         }
@@ -214,10 +219,12 @@ fn hard_reject(c: &Component, t: &Title) -> bool {
         return true;
     }
     // accessories named after the product
+    // "Kabel-Management" / "cable management" is a feature of modular power supplies, not a cable
+    let accessory_low = re!(r"\b(kabel|cable)[- ]?management\b").replace_all(low, " ");
     let accessory = re!(
         r"\b(wasserkühler|wasserkuehler|water ?block|waterblock|eisblock|riser|anti-sag|stütze|halterung|bracket|io[- ]shield|i/o[- ]shield|blende|sticker|aufkleber|skin|antenna|antenne|ersatzlüfter|replacement fan|lüfter für|fan for|gpu fan|kabel|cable|adapter|adaptateur|ersatzteil)\b"
     )
-    .is_match(low)
+    .is_match(&accessory_low)
         || ["水冷ブロック", "水冷头", "支架", "アンテナ", "ケーブル", "交換用", "互換"].iter().any(|m| low.contains(m));
     // a backplate is an accessory unless the title describes a card with its own memory
     let backplate = re!(r"\bbackplate\b").is_match(low) || ["バックプレート", "背板"].iter().any(|m| low.contains(m));
@@ -364,10 +371,26 @@ fn brand_present(brand: &str, t: &Title) -> bool {
     vendor::present(brand, &t.set, &t.low, &t.sq)
 }
 
+/// Wattages named in a title: `750W`, `750 W`, `750 Watt`.
+fn title_watts(t: &Title) -> Vec<u64> {
+    re!(r"\b(\d{2,4})\s*(?:watts?|w)\b").captures_iter(&t.low).filter_map(|c| c[1].parse().ok()).collect()
+}
+
 /// The words of `name` that carry a digit must be in the title: token-exact, or squashed for
 /// words with separators (`NH-U12A`). Returns `false` when one is missing.
 fn digit_words_present(name: &str, t: &Title) -> bool {
-    name.split_whitespace().all(|word| {
+    let words: Vec<&str> = name.split_whitespace().collect();
+    let title_watts = title_watts(t);
+    words.iter().enumerate().all(|(i, word)| {
+        // "850 W" / "850 Watt": the number and its unit are separate words; compare the wattage
+        if word.chars().all(|ch| ch.is_ascii_digit())
+            && words.get(i + 1).is_some_and(|u| matches!(u.to_lowercase().as_str(), "w" | "watt" | "watts"))
+        {
+            return word.parse::<u64>().is_ok_and(|w| title_watts.contains(&w));
+        }
+        if matches!(word.to_lowercase().as_str(), "w" | "watt" | "watts") && i > 0 {
+            return true;
+        }
         let toks = tokens(word);
         if !toks.iter().any(|x| has_digit(x)) || toks.iter().all(|x| is_cap(x) || x.ends_with('w') && x.len() <= 5) {
             return true;
@@ -390,6 +413,11 @@ fn cpu_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
     let is_must = |x: &str| has_digit(x) && (x.len() >= 3 || (x.len() == 2 && !re!(r"^i[3579]$").is_match(x)));
     let must: Vec<&String> = display_toks.iter().filter(|x| is_must(x)).collect();
     if must.is_empty() || !must.iter().all(|m| t.has(m)) {
+        return REJECT;
+    }
+    // Xeon generations differ only in this token: an E3-1230 is not an E3-1230 v3.
+    let generation = |x: &&String| re!(r"^v\d$").is_match(x);
+    if display_toks.iter().any(|x| x == "xeon") && t.toks.iter().filter(generation).any(|v| !display_toks.contains(v)) {
         return REJECT;
     }
     // GPU words in a CPU title were handled by hard_reject; graphics-only suffix variants
@@ -1013,7 +1041,11 @@ fn generic_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
         }
     }
     let name_wo = without_brand(&c.name, brand.as_deref());
-    if !digit_words_present(&name_wo, t) {
+    // "1x 12-Pin High Power" must not stand in for the 12 of "Pure Power 12".
+    let plugless = (c.kind == ComponentKind::PowerSupply).then(|| {
+        Title::new(&re!(r"\b\d+\s*x\b|\b\d+(?:\s*\+\s*\d+)*\s*-?\s*(?:pins?|polig)\b").replace_all(&t.low, " "))
+    });
+    if !digit_words_present(&name_wo, plugless.as_ref().unwrap_or(t)) {
         return REJECT;
     }
     if !tokens(&name_wo).iter().any(|x| has_digit(x)) {
@@ -1027,9 +1059,19 @@ fn generic_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
     if c.kind == ComponentKind::PowerSupply
         && let Some(w) = c.attr_u64(attr::WATTS)
     {
-        let ws: Vec<&String> = t.toks.iter().filter(|x| re!(r"^\d{3,4}w$").is_match(x)).collect();
-        if !ws.is_empty() && !ws.iter().any(|x| x.trim_end_matches('w').parse::<u64>().ok() == Some(w)) {
+        let ws = title_watts(t);
+        if !ws.is_empty() && !ws.contains(&w) {
             return REJECT;
+        }
+    }
+    if matches!(c.kind, ComponentKind::PowerSupply | ComponentKind::Cooler) {
+        let own = tokens(&name_wo);
+        // "Pure Power 12 M" (modular) and "Pure Power 12" are different products.
+        let modular = |toks: &[String]| toks.iter().any(|x| x == "m");
+        // So are "NH-D15" and its successor "NH-D15 G2".
+        let successor = t.toks.iter().any(|x| re!(r"^g\d$").is_match(x) && !own.contains(x));
+        if successor || (c.kind == ComponentKind::PowerSupply && modular(&own) != modular(&t.toks)) {
+            s -= 45;
         }
     }
     if let Some(b) = brand.as_deref()
@@ -1044,11 +1086,111 @@ fn generic_rule(c: &Component, t: &Title, mpn: Option<&str>, ctx: Ctx) -> Rule {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use wmpcw_model::ComponentId;
+
+    fn manual(kind: ComponentKind, name: &str, watts: Option<&str>) -> Component {
+        let mut c = crate::manual_component(ComponentId::new("t"), kind, name, 1);
+        if let Some(w) = watts {
+            c.attrs.insert(attr::WATTS.to_string(), w.to_string());
+        }
+        c
+    }
+
+    fn sc(c: &Component, title: &str) -> i32 {
+        i32::from(score(c, title, None, Ctx::default()))
+    }
+
+    #[test]
+    fn psu_watts_with_space_or_word() {
+        let accept = i32::from(crate::ACCEPT_SCORE);
+        let spaced = manual(ComponentKind::PowerSupply, "be quiet! Pure Power 12 M 850 W", None);
+        assert!(sc(&spaced, "be quiet! Pure Power 12 M 850W") >= accept);
+        assert!(sc(&spaced, "be quiet! Pure Power 12 M 850 W ATX 3.0") >= accept);
+        assert!(sc(&spaced, "be quiet! Pure Power 12 M 850 Watt") >= accept);
+        assert!(sc(&spaced, "be quiet! Pure Power 12 M 750W") < accept);
+        assert!(sc(&spaced, "be quiet! Pure Power 12 M 750 Watt") < accept);
+        let watt = manual(ComponentKind::PowerSupply, "be quiet! Straight Power 11 750 Watt", None);
+        assert!(sc(&watt, "be quiet! Straight Power 11 750W") >= accept);
+        let fused = manual(ComponentKind::PowerSupply, "be quiet! Straight Power 11 750W", None);
+        assert!(sc(&fused, "be quiet! Straight Power 11 750 Watt") >= accept);
+        assert!(sc(&fused, "be quiet! Straight Power 11 850 Watt") < accept);
+        assert!(sc(&fused, "be quiet! Straight Power 11 850 W") < accept);
+    }
+
+    #[test]
+    fn cable_management_is_not_a_cable_accessory() {
+        let accept = i32::from(crate::ACCEPT_SCORE);
+        let psu = manual(ComponentKind::PowerSupply, "NZXT C1000 Gold ATX 3.1", None);
+        let title = "NZXT C1000 Gold ATX 3.1, PC-Netzteil | schwarz, 1x 16-Pin Grafikkarten Stecker, 6x PCIe, Kabel-Management, 1000 Watt";
+        assert!(sc(&psu, title) >= accept);
+        assert!(sc(&psu, "NZXT C1000 Gold ATX 3.1 Cable Management 1000W") >= accept);
+        // a real cable stays an accessory
+        assert!(sc(&psu, "NZXT C1000 Gold ATX 3.1 Kabel, 1000 Watt") < accept);
+        assert!(sc(&psu, "NZXT C1000 Gold ATX 3.1 Adapter 1000W") < accept);
+    }
+
+    #[test]
+    fn requested_pack_is_not_penalised() {
+        let accept = i32::from(crate::ACCEPT_SCORE);
+        let five = manual(ComponentKind::Fan, "Arctic P12 PWM PST 5er-Pack", None);
+        assert!(sc(&five, "Arctic P12 PWM PST 5er-Pack") >= accept);
+        // a single fan or another pack size is another product
+        assert!(sc(&five, "Arctic P12 PWM PST") < accept);
+        assert!(sc(&five, "Arctic P12 PWM PST 3er-Pack") < accept);
+        // nothing typed about a pack: the multipack stays penalised
+        let single = manual(ComponentKind::Fan, "Arctic P12 PWM PST", None);
+        assert!(sc(&single, "Arctic P12 PWM PST") >= accept);
+        assert!(sc(&single, "Arctic P12 PWM PST 5er-Pack") < accept);
+    }
 
     #[test]
     fn corsair_relaxed_numbers() {
         assert!(corsair_relaxed("CMK16GX4M2B3200C16", "CORSAIRDIMM16GBCMK16GX4M2E3200C16W"));
         assert!(!corsair_relaxed("CMK16GX4M2B3200C16", "CMK32GX4M2E3200C16"));
         assert!(!corsair_relaxed("CMK16GX4M2B3200C16", "CMK16GX4M2B3600C18"));
+    }
+
+    #[test]
+    fn a_xeon_of_another_generation_is_rejected() {
+        let make = |name: &str| {
+            crate::manual_component(wmpcw_model::ComponentId::new("cpu"), wmpcw_model::ComponentKind::Cpu, name, 1)
+        };
+        let s = |name: &str, title: &str| i32::from(score(&make(name), title, None, Ctx::default()));
+        assert_eq!(s("Intel Xeon E3-1230", "Intel Xeon E3-1230 v3, 4C/8T, 3.30GHz, tray"), 0);
+        assert_eq!(s("Intel Xeon E3-1230 v2", "Intel Xeon E3-1230 v3, 4C/8T, 3.30GHz, tray"), 0);
+        assert!(s("Intel Xeon E3-1230 v2", "Intel Xeon E3-1230 v2, 4C/8T, 3.30GHz, tray") >= 60);
+    }
+
+    #[test]
+    fn similar_power_supplies_and_coolers_are_told_apart() {
+        let accept = i32::from(crate::ACCEPT_SCORE);
+        let psu = |n: &str| manual(ComponentKind::PowerSupply, n, Some("850"));
+        let m13 =
+            "be quiet! Pure Power 13 M 850W, PC-Netzteil | schwarz, 1x 12-Pin High Power, Kabel-Management, 850 Watt";
+        let p12 = "be quiet! Pure Power 12 850W, PC-Netzteil | schwarz, 1x 12-Pin High Power, 850 Watt";
+        let m12 =
+            "be quiet! Pure Power 12 M 850W, PC-Netzteil | schwarz, 1x 12-Pin High Power, Kabel-Management, 850 Watt";
+        for name in ["be quiet! Pure Power 12 M 850 W", "be quiet! Pure Power 12 M 850W"] {
+            assert!(sc(&psu(name), m13) < accept);
+            assert!(sc(&psu(name), p12) < accept);
+            assert!(sc(&psu(name), m12) >= accept);
+        }
+        assert!(sc(&psu("be quiet! Pure Power 12 850W"), m12) < accept);
+        assert!(sc(&psu("be quiet! Pure Power 12 850W"), p12) >= accept);
+        assert!(
+            sc(&psu("Corsair RM850x"), "Corsair RM850x 2024 850W Gold, PC-Netzteil | schwarz, 1x 12+4 Pin") >= accept
+        );
+        let d15 = manual(ComponentKind::Cooler, "Noctua NH-D15", None);
+        assert!(sc(&d15, "Noctua NH-D15") >= accept);
+        assert!(sc(&d15, "Noctua NH-D15 G2 LBC") < accept);
+        assert!(sc(&manual(ComponentKind::Cooler, "Noctua NH-D15 G2", None), "Noctua NH-D15 G2") >= accept);
+    }
+
+    #[test]
+    fn typed_watts_are_searched_the_way_shops_write_them() {
+        let query = |name: &str| crate::search_plan(&manual(ComponentKind::PowerSupply, name, None))[0].text.clone();
+        assert_eq!(query("be quiet! Pure Power 12 M 850 W"), "be quiet! Pure Power 12 M 850W");
+        assert_eq!(query("Corsair RM850x 850 Watt"), "Corsair RM850x 850W");
+        assert_eq!(query("Noctua NH-D15"), "Noctua NH-D15");
     }
 }

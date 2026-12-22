@@ -164,7 +164,7 @@ impl PriceProvider for Geizhals {
     }
 
     /// Reads the product page of the country's site (one request, cached 6 hours) and
-    /// summarises its offer list. A product without offers is `NotFound`.
+    /// summarises its offer list. A product without offers is `NoOffers`.
     async fn current(&self, country: Country, product: &ProductRef) -> Result<PriceQuote, ProviderError> {
         let site = Self::site(country)?;
         Self::product_id(product)?;
@@ -213,8 +213,9 @@ impl PriceProvider for Geizhals {
 
     /// The cheapest price of the country's merchant region on exactly `date`, from the daily
     /// series (same request as [`PriceProvider::history`]). Before the first listing it is
-    /// `NotYetListed`; a day without a price takes a priced day within a week (its real date is reported), else `NoData`. There is no
-    /// web-archive fallback here: the platform history is complete and daily.
+    /// `NotYetListed`; a day without a price takes a priced day within a week (its real date is
+    /// reported), else `NoData`. There is no web-archive fallback here: the platform history is
+    /// complete and daily.
     async fn price_on(&self, country: Country, product: &ProductRef, date: Date) -> Result<DatedPrice, ProviderError> {
         let site = Self::site(country)?;
         let series = self.series(site, product).await?;

@@ -131,13 +131,13 @@ impl PriceProvider for PriceSpy {
             let market = timeline.market_on(today);
             return timeline
                 .quote(product_ref(site, id), today, &market, QuoteBasis::PriceHistory)
-                .ok_or(ProviderError::NotFound);
+                .ok_or(ProviderError::NoOffers);
         }
         let response = self.http.send(Request::get(site.product_url(id)).cache_for(OFFERS_TTL)).await?;
         let html = response.ok().map_err(map_status)?.text();
         let page = product::parse_product_page(&html, site.currency())?;
         // A product without a new, orderable offer (discontinued, sold out) has no current price.
-        let stats = summarize_offers(&page.offers, OFFERS_KEPT).ok_or(ProviderError::NotFound)?;
+        let stats = summarize_offers(&page.offers, OFFERS_KEPT).ok_or(ProviderError::NoOffers)?;
         Ok(PriceQuote {
             product: product_ref(site, id),
             title: page.title,

@@ -159,14 +159,17 @@ pub(super) fn show(app: &mut App, ctx: &egui::Context, mut chooser: Chooser) -> 
             Some(chooser)
         }
         Outcome::Pin(candidate) => {
+            app.model.forget_today(&id);
             app.send(Command::PinProduct { component: id, candidate });
             None
         }
         Outcome::PinUrl(url) => {
+            app.model.forget_today(&id);
             app.send(Command::PinUrl { component: id, url });
             None
         }
         Outcome::Unpin => {
+            app.model.forget_today(&id);
             app.send(Command::Unpin { component: id });
             None
         }

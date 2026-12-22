@@ -31,6 +31,7 @@ use serde::Deserialize;
 use serde_json::{Number, Value};
 use std::collections::{HashMap, HashSet};
 use wmpcw_core::ProviderError;
+use wmpcw_core::provider::MAX_HISTORY_LOOKAHEAD_DAYS;
 use wmpcw_core::stats::summarize_offers;
 use wmpcw_model::{Currency, DatedPrice, HistoryPoint, Money, Offer, PriceHistory, PriceQuote, ProductRef, QuoteBasis};
 
@@ -317,8 +318,22 @@ impl Timeline {
             return DatedPrice::NoData { reason: "the platform has no price history for this product".to_string() };
         }
         let market = self.market_on(day);
-        if let Some(quote) = self.quote(product, day, &market, QuoteBasis::PriceHistory) {
+        if let Some(quote) = self.quote(product.clone(), day, &market, QuoteBasis::PriceHistory) {
             return DatedPrice::Price(quote);
+        }
+        // No price on the exact day: one from the same week stands in (up to
+        // MAX_HISTORY_LOOKAHEAD_DAYS days before, then after, never after today); the quote
+        // carries the real day.
+        let today = self.today();
+        let span = i64::from(MAX_HISTORY_LOOKAHEAD_DAYS);
+        for offset in (1..=span).map(|n| -n).chain(1..=span) {
+            let Some(other) = day.checked_add(jiff::Span::new().days(offset)).ok().filter(|d| *d <= today) else {
+                continue;
+            };
+            let market = self.market_on(other);
+            if let Some(quote) = self.quote(product.clone(), other, &market, QuoteBasis::PriceHistory) {
+                return DatedPrice::Price(quote);
+            }
         }
         match self.first_market {
             Some((first, cents)) if first > day => {
@@ -541,15 +556,15 @@ mod tests {
             site(b"GB"),
             &[(1, "a", "2021-06-17T23:00:00Z", true, 5_000), (2, "b", "2021-06-17T23:00:00Z", true, 5_100)],
         );
-        assert!(matches!(gb.price_on(product(), d(2021, 6, 17)), DatedPrice::NotYetListed { .. }));
+        assert!(gb.market_on(d(2021, 6, 17)).is_empty());
         assert_eq!(lowest(&gb.price_on(product(), d(2021, 6, 18))), 5_000);
         // The same instant is still June 17 in a zone behind UTC+1 and June 18 for one ahead; Finland is at UTC+3 in summer.
         let fi = timeline(site(b"FI"), &[(1, "a", "2021-06-17T22:00:00Z", true, 5_000)]);
-        assert!(matches!(fi.price_on(product(), d(2021, 6, 17)), DatedPrice::NotYetListed { .. }));
+        assert!(fi.market_on(d(2021, 6, 17)).is_empty());
         assert_eq!(lowest(&fi.price_on(product(), d(2021, 6, 18))), 5_000);
         // Winter time: midnight in Stockholm is 23:00Z of the day before.
         let se = timeline(site(b"SE"), &[(1, "a", "2021-01-14T23:00:00Z", true, 5_000)]);
-        assert!(matches!(se.price_on(product(), d(2021, 1, 14)), DatedPrice::NotYetListed { .. }));
+        assert!(se.market_on(d(2021, 1, 14)).is_empty());
         assert_eq!(lowest(&se.price_on(product(), d(2021, 1, 15))), 5_000);
     }
 
@@ -671,6 +686,37 @@ mod tests {
         );
         assert!(matches!(tl.price_on(product(), d(2020, 1, 1)), DatedPrice::NoData { .. }));
         assert!(matches!(tl.price_on(product(), d(2018, 1, 1)), DatedPrice::NotYetListed { .. }));
+    }
+
+    #[test]
+    fn a_price_of_the_same_week_stands_in_for_an_empty_day() {
+        let tl = timeline(
+            site(b"GB"),
+            &[
+                (1, "a", "2019-01-01T00:00:00Z", true, 10_000),
+                (2, "b", "2019-01-01T00:00:00Z", true, 10_100),
+                (1, "a", "2019-06-01T00:00:00Z", false, 10_000),
+                (2, "b", "2019-06-01T00:00:00Z", false, 10_100),
+                (3, "c", "2022-01-01T00:00:00Z", true, 9_000),
+                (4, "d", "2022-01-01T00:00:00Z", true, 9_100),
+            ],
+        );
+        // The day after the last offer ended: the price of the day before, dated with that real day.
+        match tl.price_on(product(), d(2019, 6, 2)) {
+            DatedPrice::Price(q) => {
+                assert_eq!(q.lowest.cents, 10_000);
+                assert_eq!(q.date, d(2019, 5, 31));
+            }
+            other => panic!("{other:?}"),
+        }
+        // Two days before the first market: the first price, dated with its real day.
+        match tl.price_on(product(), d(2018, 12, 30)) {
+            DatedPrice::Price(q) => assert_eq!(q.date, d(2019, 1, 1)),
+            other => panic!("{other:?}"),
+        }
+        // Eight days away is too far.
+        assert!(matches!(tl.price_on(product(), d(2019, 6, 9)), DatedPrice::NoData { .. }));
+        assert!(matches!(tl.price_on(product(), d(2018, 12, 20)), DatedPrice::NotYetListed { .. }));
     }
 
     #[test]

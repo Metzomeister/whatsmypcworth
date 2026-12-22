@@ -107,10 +107,10 @@ impl CanadaComputers {
 
 /// Builds the one-offer quote for a listing.
 fn quote_from_listing(listing: &Listing, date: Date) -> Result<PriceQuote, ProviderError> {
-    let price = listing.price.ok_or_else(|| ProviderError::parse("product has no price"))?;
+    let price = listing.price.ok_or(ProviderError::NoOffers)?;
     let offer =
         Offer { merchant: MERCHANT.to_string(), price, url: Some(listing.url.clone()), in_stock: listing.in_stock };
-    let stats = summarize_offers(&[offer], 5).ok_or_else(|| ProviderError::parse("product has no usable price"))?;
+    let stats = summarize_offers(&[offer], 5).ok_or(ProviderError::NoOffers)?;
     Ok(PriceQuote {
         product: product_ref(listing),
         title: Some(listing.title.clone()),
@@ -272,5 +272,23 @@ mod tests {
             Some("42".into())
         );
         assert_eq!(CanadaComputers::product_id(&r("CPAMD00111", "")), None);
+    }
+
+    #[test]
+    fn listing_without_price_is_no_offers() {
+        let listing = Listing {
+            id: "42".into(),
+            reference: "CPAMD00111".into(),
+            title: "Test CPU".into(),
+            url: "https://www.canadacomputers.com/en/c/42/x.html".into(),
+            image_url: None,
+            image_full: None,
+            price: None,
+            in_stock: None,
+            mpn: None,
+            open_box: false,
+        };
+        let result = quote_from_listing(&listing, today());
+        assert!(matches!(result, Err(ProviderError::NoOffers)), "{result:?}");
     }
 }

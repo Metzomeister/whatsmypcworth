@@ -6,7 +6,7 @@
 //! reference price.
 
 use crate::page::{ProductPage, SeriesPoint};
-use wmpcw_core::provider::MAX_HISTORY_GAP_DAYS;
+use wmpcw_core::provider::{MAX_HISTORY_GAP_DAYS, MAX_HISTORY_LOOKAHEAD_DAYS};
 use wmpcw_core::stats::summarize_offers;
 use wmpcw_model::{Currency, Date, Money, Offer};
 
@@ -121,20 +121,29 @@ pub enum SeriesKind {
 /// was fetched or archived). JD's daily price wins over the reference price. The page's own
 /// reference price counts as one more point on `page_date`. The reference series is not used
 /// when the page's own offers show it to be a stale list price ([`reference_credible`]).
+///
+/// When neither series reaches back to `date`, the first point of JD's series, else of the
+/// reference series, counts if it is at most [`MAX_HISTORY_LOOKAHEAD_DAYS`] days later.
 pub fn page_series_value(page: &ProductPage, page_date: Date, date: Date) -> Option<(SeriesKind, Date, i64)> {
     if let Some((day, cents)) = series_value(&page.jd_series, date) {
         return Some((SeriesKind::Jd, day, cents));
     }
-    if page.reference_series.is_empty() || !reference_credible(page) {
-        return None;
-    }
-    let mut series = page.reference_series.clone();
+    let mut series = if reference_credible(page) { page.reference_series.clone() } else { Vec::new() };
     if let Some(cents) = page.reference.as_ref().and_then(|r| r.price())
         && series.last().is_some_and(|last| last.date < page_date)
     {
         series.push(SeriesPoint { date: page_date, cents });
     }
-    series_value(&series, date).map(|(day, cents)| (SeriesKind::Reference, day, cents))
+    if let Some((day, cents)) = series_value(&series, date) {
+        return Some((SeriesKind::Reference, day, cents));
+    }
+    let soon_after = |series: &[SeriesPoint]| {
+        let first = series.first().filter(|p| p.date > date)?;
+        ((first.date - date).get_days() <= MAX_HISTORY_LOOKAHEAD_DAYS).then_some((first.date, first.cents))
+    };
+    soon_after(&page.jd_series)
+        .map(|(day, cents)| (SeriesKind::Jd, day, cents))
+        .or_else(|| soon_after(&series).map(|(day, cents)| (SeriesKind::Reference, day, cents)))
 }
 
 /// How far ZOL's reference price may lie above the typical price of the same page's offers

@@ -280,11 +280,11 @@ fn page_without_json_ld_product_is_a_parse_error() {
 }
 
 #[test]
-fn product_without_offers_is_not_found() {
+fn product_without_offers_is_no_offers() {
     let html = r#"<script type="application/ld+json">{"@type":"Product","name":"X","sku":"1"}</script>"#;
     let page = parse_product(html).unwrap();
     let err = quote_from_page(&page, &product_5600x(), date(2026, 12, 19)).unwrap_err();
-    assert!(matches!(err, ProviderError::NotFound), "{err:?}");
+    assert!(matches!(err, ProviderError::NoOffers), "{err:?}");
 }
 
 // ---------------------------------------------------------------- history
@@ -360,10 +360,19 @@ fn price_on_before_the_window_is_no_data() {
     let today = date(2026, 12, 19);
     // The history reaches back to the window start: no evidence about earlier listing.
     assert_eq!(first_listed(&page, today), None);
-    for day in [date(2026, 6, 22), date(2023, 3, 1), date(2021, 6, 18)] {
+    for day in [date(2026, 6, 15), date(2023, 3, 1), date(2021, 6, 18)] {
         match dated_price_from_page(&page, &product_5600x(), day, today) {
             DatedPrice::NoData { reason } => assert!(reason.contains("2026-06-23"), "{reason}"),
             other => panic!("{day}: expected NoData, got {other:?}"),
+        }
+    }
+    // Up to a week before the first row its price is used, with the row's own date.
+    for day in [date(2026, 6, 16), date(2026, 6, 22)] {
+        match dated_price_from_page(&page, &product_5600x(), day, today) {
+            DatedPrice::Price(quote) => {
+                assert_eq!((quote.date, quote.lowest), (date(2026, 6, 23), try_(705_333)));
+            }
+            other => panic!("{day}: expected a price, got {other:?}"),
         }
     }
     let history = history_from_page(&page, &product_5600x(), today);

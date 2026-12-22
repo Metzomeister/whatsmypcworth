@@ -74,6 +74,24 @@ impl Default for HttpConfig {
     }
 }
 
+tokio::task_local! {
+    /// Set while the future given to [`refreshing_prices`] runs.
+    static REFRESH_PRICES: ();
+}
+
+/// Cached answers with at most this lifetime are prices (offers, histories); longer-lived ones
+/// (searches, pictures, archive copies) do not change and are never fetched again by a refresh.
+const PRICE_TTL_LIMIT: Duration = Duration::from_secs(24 * 3600);
+
+/// A refresh still uses answers this young, so pressing the button repeatedly does not flood a platform.
+const REFRESH_MAX_AGE: Duration = Duration::from_secs(5 * 60);
+
+/// Runs `future` so that every price request in it asks the platform again instead of using a
+/// cached answer older than five minutes. Does not reach into tasks spawned by `future`.
+pub async fn refreshing_prices<F: Future>(future: F) -> F::Output {
+    REFRESH_PRICES.scope((), future).await
+}
+
 /// How gently a host is treated.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct HostPolicy {
@@ -143,6 +161,8 @@ pub struct Request {
     pub(crate) body: Option<Bytes>,
     pub(crate) cache_ttl: Option<Duration>,
     pub(crate) refresh: bool,
+    /// Cached answers older than this are not used (they are still stored for `cache_ttl`).
+    pub(crate) max_age: Option<Duration>,
     pub(crate) politeness: Politeness,
     pub(crate) timeout: Option<Duration>,
     pub(crate) retries: Option<u8>,
@@ -175,6 +195,7 @@ impl Request {
             body: None,
             cache_ttl: None,
             refresh: false,
+            max_age: None,
             politeness: Politeness::Page,
             timeout: None,
             retries: None,
@@ -485,7 +506,10 @@ impl Http {
     /// Returns `Ok` for every HTTP status that is not a block; callers check `status` or call
     /// [`Response::ok`]. A block (see the module docs and `docs/ARCHITECTURE.md`) returns
     /// [`HttpError::Blocked`] and starts the host's cool-down.
-    pub async fn send(&self, request: Request) -> Result<Response, HttpError> {
+    pub async fn send(&self, mut request: Request) -> Result<Response, HttpError> {
+        if REFRESH_PRICES.try_with(|_| ()).is_ok() && request.cache_ttl.is_some_and(|ttl| ttl <= PRICE_TTL_LIMIT) {
+            request.max_age = Some(REFRESH_MAX_AGE);
+        }
         let url = parse_url(&request.url)?;
         let host = url.host_str().map(str::to_string).ok_or_else(|| HttpError::InvalidUrl(request.url.clone()))?;
 
@@ -866,6 +890,7 @@ impl Http {
     /// request with the same hash) is a miss.
     async fn read_cache(&self, request: &Request) -> Option<Response> {
         let ttl = request.cache_ttl?;
+        let ttl = request.max_age.map_or(ttl, |age| ttl.min(age));
         let path = self.cache_path(request)?;
         let data = tokio::fs::read(&path).await.ok()?;
         let entry = CacheEntry::decode(&data);

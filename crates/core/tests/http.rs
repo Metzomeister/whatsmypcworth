@@ -122,6 +122,18 @@ async fn refresh_fetches_again_and_stores_the_new_answer() {
 }
 
 #[tokio::test]
+async fn a_price_refresh_reuses_answers_of_the_last_minutes() {
+    let server = Server::start(|_, n| Reply::ok(counter_body(n))).await;
+    let dir = tempfile::tempdir().unwrap();
+    let h = http(Some(dir.path()));
+    let url = server.url("/young");
+    h.send(Request::get(&url).cache_for(HOUR)).await.unwrap();
+    let again = wmpcw_core::http::refreshing_prices(h.send(Request::get(&url).cache_for(HOUR))).await.unwrap();
+    assert!(again.from_cache, "a second click must not ask the platform again");
+    assert_eq!(server.count("/young"), 1);
+}
+
+#[tokio::test]
 async fn post_bodies_are_part_of_the_cache_key() {
     let server = Server::start(|hit, n| {
         assert_eq!(hit.method, "POST");

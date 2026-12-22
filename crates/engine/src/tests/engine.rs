@@ -1,6 +1,6 @@
 //! The engine loop: commands, events, generations and the saved state.
 
-use super::mock::{Mock, hit, quote, share};
+use super::mock::{Fail, Mock, hit, quote, share};
 use crate::rates::fixed::FixedRates;
 use crate::registry::Registry;
 use crate::state::SavedState;
@@ -8,7 +8,7 @@ use crate::{EngineConfig, EngineHandle, Pricer};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use wmpcw_core::{Http, HttpConfig, PriceProvider};
-use wmpcw_model::hardware::RawCpu;
+use wmpcw_model::hardware::{KnownDevice, RawCpu, RawUsbDevice};
 use wmpcw_model::{
     Backend, Command, ComponentId, ComponentKind, Country, Currency, Event, HardwareSnapshot, HistoryDepth,
     HistoryPoint, NoticeLevel, PriceHistory, PriceState, PriceStatus, SkipReason,
@@ -61,11 +61,20 @@ fn start(data_dir: Option<std::path::PathBuf>, delay: Duration) -> Harness {
 /// `country`: the start-up country (`--country`); `None` = the saved one (the tests never let
 /// the engine detect the region, which would need the network).
 fn start_in(data_dir: Option<std::path::PathBuf>, delay: Duration, country: Option<Country>) -> Harness {
-    let (mock, provider) = share(platform(delay));
+    start_with(platform(delay), snapshot(), data_dir, country)
+}
+
+fn start_with(
+    mock: Mock,
+    snapshot: HardwareSnapshot,
+    data_dir: Option<std::path::PathBuf>,
+    country: Option<Country>,
+) -> Harness {
+    let (mock, provider) = share(mock);
     let providers: Vec<Arc<dyn PriceProvider>> = vec![provider];
     let http = Http::new(HttpConfig::default()).unwrap();
     let pricer = Pricer::with_rates(http, Registry::with_providers(providers), Arc::new(FixedRates::default()));
-    let config = EngineConfig { data_dir, cache_dir: None, snapshot: Some(snapshot()), country };
+    let config = EngineConfig { data_dir, cache_dir: None, snapshot: Some(snapshot), country };
     let handle = crate::engine::spawn(config, Arc::new(|| {}), Some(pricer));
     Harness { handle, events: Vec::new(), mock }
 }
@@ -325,6 +334,91 @@ fn search_history_and_pictures_answer_with_their_events() {
     h.send(Command::SearchProducts { component: ComponentId::new("nope"), query: "x".into() });
     let events = h.until(|e| e.iter().any(|e| matches!(e, Event::SearchResults { .. })));
     assert!(events.iter().any(|e| matches!(e, Event::SearchResults { result: Err(_), .. })));
+}
+
+fn chart_answers(events: &[Event]) -> Vec<bool> {
+    events
+        .iter()
+        .filter_map(|e| if let Event::History { result, .. } = e { Some(result.is_ok()) } else { None })
+        .collect()
+}
+
+#[test]
+fn a_chart_can_be_loaded_as_soon_as_the_price_is_final() {
+    let cpu = ComponentId::new("cpu-0");
+    let mut h = start(None, Duration::from_millis(50));
+    h.send(Command::Start);
+    h.until(|e| final_status(e, "cpu-0").is_some());
+    h.send(Command::LoadHistory { component: cpu.clone() });
+    let events = h.until(|e| !chart_answers(e).is_empty());
+    assert_eq!(chart_answers(&events), vec![true]);
+
+    // While the part is priced again, its earlier product no longer counts.
+    h.send(Command::Reprice { component: cpu.clone() });
+    h.send(Command::LoadHistory { component: cpu });
+    let events = h.until(|e| !chart_answers(e).is_empty());
+    assert_eq!(chart_answers(&events), vec![false]);
+}
+
+#[test]
+fn a_chart_of_the_previous_product_never_arrives() {
+    let cpu = ComponentId::new("cpu-0");
+    let mut h = start(None, Duration::from_millis(100));
+    h.send(Command::Start);
+    h.until_idle();
+    h.send(Command::LoadHistory { component: cpu.clone() });
+    h.send(Command::PinUrl { component: cpu, url: "https://geizhals.example/77".into() });
+    let mut events = h.until_idle();
+    events.extend(h.settle());
+    assert!(chart_answers(&events).is_empty(), "{events:#?}");
+}
+
+#[test]
+fn retry_asks_a_platform_again_that_blocked_before() {
+    let mock = platform(Duration::ZERO).current_fails("1", Fail::Blocked);
+    let mut h = start_with(mock, snapshot(), None, Some(Country::DE));
+    let asked = |h: &Harness| h.mock.calls().iter().filter(|c| c.starts_with("current:DE:1")).count();
+    h.send(Command::Start);
+    let events = h.until_idle();
+    assert!(matches!(final_status(&events, "cpu-0"), Some(PriceStatus::Failed { .. })));
+    assert_eq!(asked(&h), 1);
+    h.send(Command::Reprice { component: ComponentId::new("cpu-0") });
+    h.until_idle();
+    assert_eq!(asked(&h), 2);
+}
+
+#[test]
+fn a_chosen_product_makes_an_unidentified_part_priceable() {
+    let usb = RawUsbDevice {
+        vid: 0x1b1c,
+        pid: 0x1c08,
+        name: String::new(),
+        manufacturer: None,
+        known: Some(KnownDevice {
+            kind: ComponentKind::PowerSupply,
+            vendor: "Corsair".into(),
+            model: "RMi series".into(),
+            exact: false,
+        }),
+    };
+    let scan = HardwareSnapshot { usb: vec![usb], ..snapshot() };
+    let mut h = start_with(platform(Duration::ZERO), scan, None, Some(Country::DE));
+    h.send(Command::Start);
+    let events = h.until_idle();
+    let psu = last_components(&events)
+        .into_iter()
+        .find(|c| c.kind == ComponentKind::PowerSupply)
+        .expect("the power supply is listed");
+    assert_eq!(psu.skip, Some(SkipReason::Unidentified));
+
+    h.send(Command::PinProduct { component: psu.id.clone(), candidate: hit("geizhals", "2", PSU_TEXT) });
+    let events = h.until_idle();
+    assert!(last_components(&events).iter().any(|c| c.id == psu.id && c.skip.is_none()));
+    assert!(matches!(final_status(&events, psu.id.as_str()), Some(PriceStatus::Priced(q)) if q.lowest.cents == 9_900));
+
+    h.send(Command::Unpin { component: psu.id.clone() });
+    let events = h.settle();
+    assert!(last_components(&events).iter().any(|c| c.id == psu.id && c.skip == Some(SkipReason::Unidentified)));
 }
 
 #[test]

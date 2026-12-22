@@ -187,10 +187,13 @@ async fn current_of_unknown_or_empty_product_is_not_found() {
     })
     .await;
     let zbozi = provider(&server, None);
-    for slug in ["no-such-product", "empty-answer", "no-offers"] {
+    for slug in ["no-such-product", "empty-answer"] {
         let result = zbozi.current(CZ, &parse::product_ref(slug)).await;
         assert!(matches!(result, Err(ProviderError::NotFound)), "{slug}: {result:?}");
     }
+    // The product exists but no shop offers it: the match must stay.
+    let result = zbozi.current(CZ, &parse::product_ref("no-offers")).await;
+    assert!(matches!(result, Err(ProviderError::NoOffers)), "no-offers: {result:?}");
 }
 
 #[tokio::test]
